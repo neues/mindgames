@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n    u.display_name,\n    dw.date\nFROM gmlw_sessions gs\nJOIN users u ON gs.user_id = u.id\nJOIN gmlw_daily_words dw ON gs.daily_word_id = dw.id\nWHERE dw.date >= $1\n  AND dw.date < $2\n  AND gs.game_status = 'in_progress'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "display_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "8004acce8db0756dd5bf5e11d6e662b3632cf06a72cbcf0b7859dd65c39e3bb0"
+}

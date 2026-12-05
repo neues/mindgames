@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n    u.id AS user_id,\n    u.display_name,\n    mcp.date,\n    COALESCE(mcs.time_taken_seconds, 0) AS time\nFROM mini_crossword_sessions mcs\nJOIN users u ON mcs.user_id = u.id\nJOIN mini_crossword_puzzles mcp ON mcs.puzzle_id = mcp.id\nWHERE mcp.date >= $1\n  AND mcp.date <= $2\n  AND mcs.completed_at IS NOT NULL\nORDER BY u.display_name, mcp.date ASC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_puzzles",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "time",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "fd56c9d2a13e4d495890f0d47b09cf66c365e6e2cee108cfa86053667e2c09df"
+}

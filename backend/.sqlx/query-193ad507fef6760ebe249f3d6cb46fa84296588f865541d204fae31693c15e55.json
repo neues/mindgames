@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users (authentik_sub, display_name, email)\nVALUES ($1, $2, $3)\nON CONFLICT (authentik_sub) DO UPDATE\n    SET display_name = EXCLUDED.display_name,\n        email = EXCLUDED.email,\n        updated_at = CURRENT_TIMESTAMP\nRETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Varchar",
+        "Varchar"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "193ad507fef6760ebe249f3d6cb46fa84296588f865541d204fae31693c15e55"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO words (word, is_proper_noun, popularity)\nVALUES ($1, $2, $3)\nON CONFLICT (word) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Bool",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "75c275ca53918778960b924d956df4aa317e964b2f2b3bd84d9455867559499e"
+}

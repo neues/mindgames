@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM gmlw_sessions\nWHERE user_id = $1 AND daily_word_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a81f8240d4922ca71f5b9f26624c3aa3ace4e266fb24aa23c16860c198f35362"
+}

@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id AS user_id, u.display_name, dw.date, gs.game_status,\n    CASE WHEN gs.game_status = 'won'\n        THEN (SELECT COUNT(*)::int FROM gmlw_guesses g WHERE g.game_session_id = gs.id)\n        ELSE 7 END AS score\nFROM gmlw_sessions gs\nJOIN users u ON gs.user_id = u.id\nJOIN gmlw_daily_words dw ON gs.daily_word_id = dw.id\nWHERE dw.date >= $1 AND dw.date <= $2 AND gs.game_status IN ('won', 'lost')\nORDER BY u.display_name, dw.date ASC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "game_status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "gmlw_sessions",
+            "name": "game_status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "score",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "3ae50a63abf2184c27b6b08f77f283332f7d061bca0268a66c05f257f029859d"
+}

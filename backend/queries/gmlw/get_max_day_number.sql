@@ -1,0 +1,1 @@
+SELECT MAX(day_number) FROM gmlw_daily_words

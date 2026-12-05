@@ -1,0 +1,113 @@
+name: Build and Deploy Frontend
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "frontend/**"
+      - ".github/workflows/deploy-frontend.yml"
+
+env:
+  REGISTRY: ghcr.io
+  FRONTEND_IMAGE: ghcr.io/neues/mindgames-frontend
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  NODE_VERSION: "26"
+
+jobs:
+  build-frontend:
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: false
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Build
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 #v 4.4.1
+
+      - name: Read Node version
+        run: echo "NODE_VERSION=$(cat .nvmrc | tr -d 'v\r\n ')" >> $GITHUB_ENV
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./frontend
+          build-contexts: |
+            credits=.
+          push: true
+          platforms: linux/arm64
+          tags: |
+            ${{ env.FRONTEND_IMAGE }}:latest
+            ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
+          build-args: |
+            NODE_VERSION=${{ env.NODE_VERSION }}
+            VITE_API_URL=${{ secrets.VITE_API_URL }}
+            VITE_SOCIAL_LINK=${{ secrets.VITE_SOCIAL_LINK }}
+            VITE_SOCIAL_LINK_TEXT=${{ secrets.VITE_SOCIAL_LINK_TEXT }}
+            VITE_SOCIAL_LINK_BUTTON_TEXT=${{ secrets.VITE_SOCIAL_LINK_BUTTON_TEXT }}
+            VITE_EXTERNAL_AUTH_USER_SETTINGS_URL=${{ secrets.VITE_EXTERNAL_AUTH_USER_SETTINGS_URL }}
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build-frontend
+    concurrency:
+      group: prod-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Copy deploy files to server
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.HOST_USER }}
+          key: ${{ secrets.HOST_SSH_KEY }}
+          source: "deploy/,postgresql/migrations/"
+          target: "/opt/mindgames/"
+          strip_components: 1
+
+      - name: Deploy on server
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.HOST_USER }}
+          key: ${{ secrets.HOST_SSH_KEY }}
+          script: |
+            cd /opt/mindgames
+            set -a; source .env; set +a
+            eval "$(just deploy::docker-env)"
+            : "${WORDNET_DIR:?docker-env did not set WORDNET_DIR}"
+            echo ${{ secrets.GHCR_TOKEN }} | docker login ghcr.io -u ${{ secrets.GHCR_USER }} --password-stdin
+            docker compose pull
+            for f in $(ls /opt/mindgames/migrations/*.sql | sort); do
+              echo "Applying migration: $f"
+              docker compose exec -T db psql \
+                -U $POSTGRES_USER \
+                -d $POSTGRES_DB \
+                < "$f"
+            done
+            docker compose up -d
+            docker compose ps
+            docker image prune -af

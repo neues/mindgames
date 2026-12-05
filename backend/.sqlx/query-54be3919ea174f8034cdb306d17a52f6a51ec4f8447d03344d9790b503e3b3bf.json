@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(u.display_name, 'Unknown')\nFROM gmlw_sessions gs\nJOIN users u ON gs.user_id = u.id\nJOIN gmlw_daily_words dw ON gs.daily_word_id = dw.id\nWHERE dw.date = $1 AND gs.game_status IN ('won', 'lost')\nORDER BY (SELECT COUNT(*) FROM gmlw_guesses g WHERE g.game_session_id = gs.id) ASC\nLIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "coalesce",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "54be3919ea174f8034cdb306d17a52f6a51ec4f8447d03344d9790b503e3b3bf"
+}

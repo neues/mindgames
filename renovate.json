@@ -1,0 +1,84 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended"],
+	"prConcurrentLimit": 1,
+	"enabled": false,
+	"lockFileMaintenance": {
+		"schedule": ["before 6am on Monday"]
+	},
+	"minimumReleaseAge": "3 days",
+	"packageRules": [
+		{
+			"matchManagers": ["npm"],
+			"rangeStrategy": "pin"
+		},
+		{
+			"matchManagers": ["cargo"],
+			"rangeStrategy": "replace"
+		},
+		{
+			"groupName": "TanStack Router",
+			"matchPackageNames": [
+				"@tanstack/react-router",
+				"@tanstack/react-router-devtools",
+				"@tanstack/react-start",
+				"@tanstack/router-plugin"
+			]
+		},
+		{
+			"groupName": "React",
+			"matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"]
+		},
+		{
+			"groupName": "Vanilla Extract",
+			"matchPackageNames": [
+				"@vanilla-extract/css",
+				"@vanilla-extract/dynamic",
+				"@vanilla-extract/vite-plugin"
+			]
+		},
+		{
+			"groupName": "Testing",
+			"matchPackageNames": [
+				"vitest",
+				"@vitest/browser-playwright",
+				"vitest-browser-react",
+				"@playwright/test",
+				"eslint-plugin-playwright"
+			]
+		},
+		{
+			"groupName": "Linting and Formatting",
+			"matchPackageNames": [
+				"oxfmt",
+				"oxlint",
+				"oxlint-tsgolint",
+				"stylelint",
+				"stylelint-config-standard"
+			]
+		},
+		{
+			"groupName": "Build Tools",
+			"matchPackageNames": ["vite", "@vitejs/plugin-react", "typescript", "@types/node"]
+		},
+		{
+			"groupName": "Babel and Compilation",
+			"matchPackageNames": [
+				"@babel/core",
+				"@rolldown/plugin-babel",
+				"@types/babel__core",
+				"babel-plugin-react-compiler"
+			]
+		},
+		{
+			"groupName": "Cargo all nonmajor updates",
+			"matchManagers": ["cargo"],
+			"matchUpdateTypes": ["minor", "patch"]
+		},
+		{
+			"groupName": "npm patch updates",
+			"matchManagers": ["npm"],
+			"matchUpdateTypes": ["patch"]
+		}
+	]
+}

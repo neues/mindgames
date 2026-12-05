@@ -1,0 +1,1 @@
+SELECT EXISTS(SELECT 1 FROM word_definitions WHERE word = $1)

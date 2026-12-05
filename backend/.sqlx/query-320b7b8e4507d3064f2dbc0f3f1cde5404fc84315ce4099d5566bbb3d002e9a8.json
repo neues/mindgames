@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT word, definition\n        FROM mini_crossword_words\n        WHERE puzzle_id = $1 AND (hint IS NULL OR TRIM(hint) = '')\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "word",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_words",
+            "name": "word"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "definition",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_words",
+            "name": "definition"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "320b7b8e4507d3064f2dbc0f3f1cde5404fc84315ce4099d5566bbb3d002e9a8"
+}

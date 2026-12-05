@@ -1,0 +1,76 @@
+name: Deploy Infrastructure
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "deploy/**"
+      - "just/**"
+      - "justfile"
+      - ".github/workflows/**"
+
+concurrency:
+  group: prod-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  JUST_VERSION: "1.59.0"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - name: Check runner architecture
+        run: uname -m && docker info --format '{{.Architecture}}'
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Copy deploy files to server
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.HOST_USER }}
+          key: ${{ secrets.HOST_SSH_KEY }}
+          source: "deploy/,postgresql/migrations/"
+          target: "/opt/mindgames/"
+          strip_components: 1
+
+      - name: Copy justfiles to server
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.HOST_USER }}
+          key: ${{ secrets.HOST_SSH_KEY }}
+          source: "justfile,just/"
+          target: "/opt/mindgames/"
+
+      - name: Deploy on server
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.HOST_USER }}
+          key: ${{ secrets.HOST_SSH_KEY }}
+          command_timeout: 45m
+          envs: JUST_VERSION
+          script: |
+            set -e
+            : "${JUST_VERSION:?JUST_VERSION was not passed to the script}"
+            cd /opt/mindgames
+            set -a; source .env; set +a
+            if [[ "$(just --version 2>/dev/null)" != "just ${JUST_VERSION}" ]]; then
+              curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --tag "${JUST_VERSION}" --to /usr/local/bin --force
+            fi
+            eval "$(just deploy::docker-env)"
+            : "${WORDNET_DIR:?docker-env did not set WORDNET_DIR}"
+            just llm::setup-docker
+            just db::install-wordnet
+            docker compose pull
+            docker compose up -d
+            docker compose ps

@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.word,\n       wd.definition,\n       wd.pos,\n       wd.synonyms\nFROM words w\nJOIN word_definitions wd ON wd.word = w.word AND wd.position = 1\nWHERE w.word = ANY($1::text[])\nORDER BY w.word",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "word",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "words",
+            "name": "word"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "definition",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "word_definitions",
+            "name": "definition"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "pos",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "word_definitions",
+            "name": "pos"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "synonyms",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "word_definitions",
+            "name": "synonyms"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "660894228a76aa7f70109ffde64be7841ae7c517d5d4a07b66cc21c7888c6b1a"
+}

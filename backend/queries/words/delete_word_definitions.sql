@@ -1,0 +1,1 @@
+DELETE FROM word_definitions WHERE word = $1

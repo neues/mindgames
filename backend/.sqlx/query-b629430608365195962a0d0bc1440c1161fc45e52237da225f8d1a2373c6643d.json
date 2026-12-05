@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO mini_crossword_puzzles (date, day_number)\nVALUES (\n  $1,\n  (SELECT COALESCE(MAX(day_number), 0) + 1 FROM mini_crossword_puzzles)\n)\nON CONFLICT (date) DO UPDATE SET date = EXCLUDED.date\nRETURNING id, date, day_number",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_puzzles",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_puzzles",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "day_number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_puzzles",
+            "name": "day_number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b629430608365195962a0d0bc1440c1161fc45e52237da225f8d1a2373c6643d"
+}

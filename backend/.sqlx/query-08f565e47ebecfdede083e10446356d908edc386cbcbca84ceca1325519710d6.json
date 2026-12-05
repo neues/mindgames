@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) > 0\nFROM gmlw_sessions gs\nJOIN gmlw_daily_words dw ON gs.daily_word_id = dw.id\nWHERE gs.user_id = $1\nAND dw.date = $2\nAND gs.game_status IN ('won', 'lost')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "?column?",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "08f565e47ebecfdede083e10446356d908edc386cbcbca84ceca1325519710d6"
+}

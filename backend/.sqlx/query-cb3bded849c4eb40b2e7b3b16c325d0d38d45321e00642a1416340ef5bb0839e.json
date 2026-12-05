@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) FROM unnest($1::text[]) AS t(word)\nWHERE NOT EXISTS (SELECT 1 FROM word_definitions wd WHERE wd.word = t.word)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "cb3bded849c4eb40b2e7b3b16c325d0d38d45321e00642a1416340ef5bb0839e"
+}

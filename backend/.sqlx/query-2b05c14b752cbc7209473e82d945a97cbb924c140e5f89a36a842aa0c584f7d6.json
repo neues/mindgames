@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, day_number, word, date\nFROM gmlw_daily_words\nWHERE date = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "day_number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "day_number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "word",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "word"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2b05c14b752cbc7209473e82d945a97cbb924c140e5f89a36a842aa0c584f7d6"
+}

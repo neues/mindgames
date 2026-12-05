@@ -1,0 +1,1 @@
+SELECT EXISTS(SELECT 1 FROM mini_crossword_puzzles WHERE date = $1)

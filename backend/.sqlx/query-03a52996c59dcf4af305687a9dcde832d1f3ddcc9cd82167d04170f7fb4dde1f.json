@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE mini_crossword_words\n        SET hint = $3\n        WHERE puzzle_id = $1 AND word = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "03a52996c59dcf4af305687a9dcde832d1f3ddcc9cd82167d04170f7fb4dde1f"
+}

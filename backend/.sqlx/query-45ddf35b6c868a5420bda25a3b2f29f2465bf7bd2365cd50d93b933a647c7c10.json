@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT \n    s.user_id,\n    p.date,\n    u.display_name\nFROM mini_crossword_sessions s\nJOIN mini_crossword_puzzles p ON s.puzzle_id = p.id\nLEFT JOIN users u ON s.user_id = u.id\nWHERE p.date BETWEEN $1 AND $2\n  AND s.completed_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_sessions",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_puzzles",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "display_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "45ddf35b6c868a5420bda25a3b2f29f2465bf7bd2365cd50d93b933a647c7c10"
+}

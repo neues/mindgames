@@ -1,0 +1,1 @@
+SELECT id FROM mini_crossword_puzzles WHERE date = $1

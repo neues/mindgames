@@ -1,0 +1,102 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE mini_crossword_sessions\nSET current_grid = $1, time_taken_seconds = COALESCE($3, time_taken_seconds)\nWHERE id = $2\nRETURNING id, user_id, puzzle_id, started_at, completed_at, time_taken_seconds, current_grid",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_sessions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_sessions",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "puzzle_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_sessions",
+            "name": "puzzle_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_sessions",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "completed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_sessions",
+            "name": "completed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "time_taken_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_sessions",
+            "name": "time_taken_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "current_grid",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "mini_crossword_sessions",
+            "name": "current_grid"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Jsonb",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "22780bb533d4973f366a5333d929dcb6717775e90521cf94e63f9fedd8e46ee7"
+}

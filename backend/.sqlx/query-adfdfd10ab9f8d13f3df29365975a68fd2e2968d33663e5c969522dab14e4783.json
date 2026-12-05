@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM mini_crossword_words WHERE puzzle_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "adfdfd10ab9f8d13f3df29365975a68fd2e2968d33663e5c969522dab14e4783"
+}

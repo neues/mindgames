@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n    COALESCE(u.display_name, 'Unknown') AS display_name,\n    COALESCE(mcs.time_taken_seconds, 0) AS time_taken_seconds\nFROM mini_crossword_sessions mcs\nJOIN users u ON mcs.user_id = u.id\nJOIN mini_crossword_puzzles mcp ON mcs.puzzle_id = mcp.id\nWHERE mcp.date = $1\nAND mcs.completed_at IS NOT NULL\nORDER BY\n    (u.id = $2) DESC,\n    mcs.time_taken_seconds ASC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "display_name",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "time_taken_seconds",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "45ed9d35a99743a7ac7ba3621feb50eec10d44c844f31e61633d1b3d4fda2855"
+}

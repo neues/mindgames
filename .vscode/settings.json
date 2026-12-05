@@ -1,0 +1,31 @@
+{
+	"oxc.enable": true,
+	"oxc.configPath": "frontend/.oxlintrc.json",
+	"oxc.path.oxlint": "frontend/node_modules/.bin/oxlint",
+	"oxc.path.tsgolint": "frontend/node_modules/.bin/tsgolint",
+	"oxc.path.oxfmt": "frontend/node_modules/.bin/oxfmt",
+	"oxc.fmt.configPath": "frontend/oxfmt.config.ts",
+	"editor.defaultFormatter": "oxc.oxc-vscode",
+	"rust-analyzer.cargo.extraEnv": { "SQLX_OFFLINE": "true" },
+	"rust-analyzer.check.extraEnv": { "SQLX_OFFLINE": "true" },
+	"editor.codeActionsOnSave": {
+		"source.fixAll.oxc": "always"
+	},
+	"rust-analyzer.check.command": "clippy",
+	"rust-analyzer.check.allTargets": true,
+	"[just]": {
+		// "editor.defaultFormatter": "nefrob.vscode-just-syntax",
+		"editor.formatOnSave": true,
+		"editor.formatOnSaveMode": "file"
+	},
+	"[rust]": {
+		"editor.defaultFormatter": "rust-lang.rust-analyzer",
+		"editor.formatOnSave": true,
+		"editor.formatOnSaveMode": "file"
+	},
+	"[yaml]": {
+		"editor.defaultFormatter": "oxc.oxc-vscode",
+		"editor.formatOnSave": true,
+		"editor.formatOnSaveMode": "file"
+	}
+}

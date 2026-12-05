@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO gmlw_daily_words (day_number, word, date)\nVALUES ($1, $2, $3)\nRETURNING id, day_number, word, date",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "day_number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "day_number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "word",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "word"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "gmlw_daily_words",
+            "name": "date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Varchar",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5783cc39a48887eb47d26be3fda49a99edf0f880eee24520519f935c440e759b"
+}

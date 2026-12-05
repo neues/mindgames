@@ -1,0 +1,69 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  seed:
+    image: ghcr.io/neues/mindgames-backend:latest
+    restart: "no"
+    entrypoint: ["seed_words"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      WORDS_CSV_REFRESH: ${WORDS_CSV_REFRESH:-0}
+    volumes:
+      - ${WORDNET_DIR}:${WORDNET_DIR}:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    image: ghcr.io/neues/mindgames-backend:latest
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      SERVER_ADDRESS: 0.0.0.0:3000
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID}
+      AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET}
+      AUTHENTIK_ISSUER_URL: ${AUTHENTIK_ISSUER_URL}
+      APP_URL: ${APP_URL}
+      SESSION_SECRET: ${SESSION_SECRET}
+      LLAMA_BIN_PATH: ${HOME}/.local/bin/llama-server
+      LLM_MODEL_PATH: ${LLM_MODEL_PATH}
+      DECISION_MODEL_PATH: ${DECISION_MODEL_PATH}
+      LLAMA_PORT: 8081
+    volumes:
+      - ${HOME}/.local/bin:${HOME}/.local/bin:ro
+      - ${HOME}/.local/share/llama-models:${HOME}/.local/share/llama-models:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  frontend:
+    image: ghcr.io/neues/mindgames-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "3002:3000"
+    environment:
+      NODE_ENV: production
+      BACKEND_INTERNAL_URL: http://backend:3000
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

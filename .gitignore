@@ -1,0 +1,61 @@
+# Rust / backend
+backend/target/
+backend/Cargo.lock
+backend/.cargo/
+backend/.pnpm/
+
+# Environment variables
+.env
+backend/.env
+postgresql/.env
+
+# Node / package managers
+node_modules/
+frontend/dist/
+frontend/dist-ssr
+frontend/.vite/
+frontend/.output
+frontend/.tanstack
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Frontend testing
+.vitest-attachments/
+.vitest/
+__screenshots__/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
+frontend/playwright/.auth/
+
+# IDEs / editors
+# (allow extensions and settings)
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+.vscode/*.code-workspace
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Swap / temp files
+*.sw?
+*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Agent instructions
+AGENTS.md

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT word_guessed\nFROM gmlw_guesses\nWHERE game_session_id = $1\nORDER BY guess_number ASC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "word_guessed",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "gmlw_guesses",
+            "name": "word_guessed"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ccf32b19546f39fa6b4d6d8ddef1ad9940e94ebd3d7a3b5b8711454637d16da3"
+}

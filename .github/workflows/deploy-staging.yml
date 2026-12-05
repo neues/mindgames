@@ -1,0 +1,49 @@
+name: Deploy to Staging LXC (Native)
+
+on:
+  push:
+    branches:
+      - staging
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "scripts/**"
+      - "postgresql/**"
+      - "deploy/**"
+      - "justfile"
+      - ".github/workflows/deploy-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ensure Clean State
+        run: |
+          cd /opt/mindgames
+          git fetch origin
+          git reset --hard origin/staging
+          git clean -fd
+
+      - name: Run Native Deployment Script
+        run: |
+          cd /opt/mindgames
+          export DEBIAN_FRONTEND=noninteractive
+          # The script handles apt installs, pnpm/cargo builds, db migrations, and systemd restarts
+          just deploy::ct
+
+      - name: Verify Services
+        run: |
+          echo "--- Service Status ---"
+          systemctl is-active llama-server.service
+          systemctl is-active mindgames-backend.service
+          systemctl is-active mindgames-frontend.service

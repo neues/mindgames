@@ -1,0 +1,14 @@
+[Unit]
+Description=Mindgames Frontend (TanStack Start SSR) - %i
+After=network.target mindgames-backend@%i.service
+
+[Service]
+Type=simple
+User=root
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

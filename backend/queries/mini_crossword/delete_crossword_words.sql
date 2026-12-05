@@ -1,0 +1,1 @@
+DELETE FROM mini_crossword_words WHERE puzzle_id = $1

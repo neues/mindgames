@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE gmlw_sessions\nSET game_status = $1, updated_at = CURRENT_TIMESTAMP\nWHERE id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3ad4cdf72843e50d8a6cea01a5859b67668a7efe9e592c28d5223a77123ff546"
+}

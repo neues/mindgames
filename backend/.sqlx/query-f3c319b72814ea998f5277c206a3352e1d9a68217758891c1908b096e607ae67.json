@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE mini_crossword_sessions\nSET completed_at = NOW()\nWHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f3c319b72814ea998f5277c206a3352e1d9a68217758891c1908b096e607ae67"
+}

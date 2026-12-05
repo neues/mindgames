@@ -1,0 +1,116 @@
+#!/bin/sh
+# Get all staged files once for efficient checking
+STAGED_FILES=$(git diff --cached --name-only)
+
+# Secret detection
+if command -v betterleaks >/dev/null 2>&1; then
+    echo "Scanning staged changes for secrets with betterleaks..."
+    echo "$STAGED_FILES" | while read -r f; do
+        [ -f "$f" ] && printf '%s\n' "$f"
+    done | xargs -r -d '\n' betterleaks fs
+    if [ $? -ne 0 ]; then
+        echo "Secret detection failed. Commit aborted."
+        exit 1
+    fi
+else
+    echo "betterleaks not installed; Commit aborted."
+    exit 1
+fi
+
+# Frontend
+if echo "$STAGED_FILES" | grep -q "^frontend/"; then
+    echo "Running frontend checks..."
+    cd frontend || exit 1
+    
+    pnpm exec lint-staged
+    if [ $? -ne 0 ]; then
+        echo "Frontend lint-staged failed. Commit aborted."
+        exit 1
+    fi
+    
+    echo "Running frontend tests..."
+    pnpm test:related
+    if [ $? -ne 0 ]; then
+        echo "Frontend tests failed. Commit aborted."
+        exit 1
+    fi
+    
+    cd ..
+fi
+
+# Backend
+# Check for backend files or root-level Cargo files
+if echo "$STAGED_FILES" | grep -qE "^(backend/|Cargo\.toml|Cargo\.lock)"; then
+    echo "Running backend checks..."
+    cd backend || exit 1
+
+    echo "Checking formatting..."
+    cargo fmt --check
+    if [ $? -ne 0 ]; then
+        echo "Formatting check failed. Run 'cargo fmt'. Commit aborted."
+        exit 1
+    fi
+
+    if echo "$STAGED_FILES" | grep -q "^backend/queries/"; then
+        echo "Running sqlx prepare..."
+        cargo sqlx prepare -- --all-targets --all-features
+        if [ $? -ne 0 ]; then
+            echo "sqlx prepare failed. Commit aborted."
+            exit 1
+        fi
+        # Re-add updated .sqlx files if any were generated/changed
+        git add .sqlx
+    fi
+
+    echo "Running clippy..."
+    CARGO_BUILD_WARNINGS=deny cargo clippy --all-targets
+    if [ $? -ne 0 ]; then
+        echo "Clippy failed. Commit aborted."
+        exit 1
+    fi
+
+    echo "Running backend tests..."
+    cargo test
+    if [ $? -ne 0 ]; then
+        echo "Backend tests failed. Commit aborted."
+        exit 1
+    fi
+    
+    cd ..
+fi
+
+# Docker
+# if echo "$STAGED_FILES" | grep -q "^deploy/docker-compose\.yml$"; then
+#     echo "Validating docker-compose.yml..."
+#     docker compose -f deploy/docker-compose.yml config --quiet
+#     if [ $? -ne 0 ]; then
+#         echo "docker-compose.yml validation failed. Commit aborted."
+#         exit 1
+#     fi
+# fi
+
+# Justfiles
+if echo "$STAGED_FILES" | grep -qE "^([Jj]ustfile|just/)"; then
+    echo "Validating Justfiles..."
+    
+    # Format justfiles
+    just --fmt
+    if [ $? -ne 0 ]; then
+        echo "Justfile formatting failed. Commit aborted."
+        exit 1
+    fi
+    
+    # Re-add formatted files
+    git add justfile just/*.just
+    
+    # Now check formatting (should pass)
+    for f in justfile just/*.just; do
+        just --fmt --check --justfile "$f"
+        if [ $? -ne 0 ]; then
+            echo "Justfile validation failed: $f. Commit aborted."
+            exit 1
+        fi
+    done
+fi
+
+echo "Pre-commit checks passed"

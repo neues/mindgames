@@ -1,0 +1,13 @@
+saveExact: true
+packages:
+  - "frontend"
+  - "backend"
+nodeVersion: "26.13.0"
+allowBuilds:
+  esbuild: true
+lockfileDir: frontend
+# this couples the frontend deployment to the backend as is.
+# it requires configuration from pnpm that doesn't exist yet
+# https://github.com/orgs/pnpm/discussions/15902
+#cargo:
+#  enabled: true

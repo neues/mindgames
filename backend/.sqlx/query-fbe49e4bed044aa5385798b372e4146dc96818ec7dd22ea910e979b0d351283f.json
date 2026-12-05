@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE words\nSET last_used_date = CURRENT_DATE\nWHERE word = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fbe49e4bed044aa5385798b372e4146dc96818ec7dd22ea910e979b0d351283f"
+}

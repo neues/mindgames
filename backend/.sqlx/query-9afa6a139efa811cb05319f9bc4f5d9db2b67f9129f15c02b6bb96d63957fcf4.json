@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT word_guessed, evaluation_result\nFROM gmlw_guesses\nWHERE game_session_id = $1\nORDER BY guess_number ASC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "word_guessed",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "gmlw_guesses",
+            "name": "word_guessed"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "evaluation_result",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "gmlw_guesses",
+            "name": "evaluation_result"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "9afa6a139efa811cb05319f9bc4f5d9db2b67f9129f15c02b6bb96d63957fcf4"
+}

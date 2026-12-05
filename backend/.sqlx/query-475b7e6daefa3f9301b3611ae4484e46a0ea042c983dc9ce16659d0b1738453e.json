@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO mini_crossword_words (puzzle_id, word, definition, start_row, start_col, direction, hint) VALUES ($1, 'APPLE', 'fruit', 0, 0, 'across', NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "475b7e6daefa3f9301b3611ae4484e46a0ea042c983dc9ce16659d0b1738453e"
+}

@@ -1,0 +1,86 @@
+name: Preview Environment & E2E
+
+on:
+  pull_request:
+    branches: [main, staging]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          use-cache: "true"
+
+      - name: Deploy Preview Environment
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.STAGING_HOST }}
+          username: ${{ secrets.STAGING_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
+          script: |
+            cd /opt/mindgames
+            GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}" just preview::fetch ${{ github.event.number }} ${{ github.event.pull_request.head.sha }}
+            cd /opt/mindgames/pr-${{ github.event.number }}
+            GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}" just preview::create ${{ github.event.number }} ${{ github.event.pull_request.head.sha }}
+
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+
+      - name: Sync Prod Data to Preview DB
+        if: github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'synchronize' || github.event_name == 'workflow_dispatch'
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          PR_NUMBER: ${{ github.event.number || github.event.inputs.pr_number }}
+        with:
+          host: ${{ secrets.STAGING_HOST }}
+          username: ${{ secrets.STAGING_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
+          envs: PR_NUMBER
+          script: |
+            cd /opt/mindgames/pr-${PR_NUMBER}
+            just preview::sync-to-preview "${PR_NUMBER}" "${{ secrets.PROD_HOST }}" "${{ secrets.PROD_DB_CONTAINER }}"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'frontend/pnpm-lock.yaml') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
+      - name: Install Playwright Browsers
+        run: cd frontend && pnpm exec playwright install --with-deps
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+
+      - name: Install Playwright OS deps
+        run: cd frontend && pnpm exec playwright install-deps
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+
+      - name: Run E2E Playwright tests against Preview
+        env:
+          APP_URL: https://pr-${{ github.event.pull_request.number }}.${{ secrets.PREVIEW_DOMAIN }}
+        run: cd frontend && pnpm exec playwright test
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-pr-${{ github.event.number }}
+          path: frontend/playwright-report/
+          retention-days: 7

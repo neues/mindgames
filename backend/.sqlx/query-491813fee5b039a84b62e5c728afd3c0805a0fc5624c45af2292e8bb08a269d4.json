@@ -1,0 +1,63 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id AS user_id, COALESCE(u.display_name, 'Unknown') AS display_name, gs.game_status,\n    (SELECT COUNT(*)::int FROM gmlw_guesses g WHERE g.game_session_id = gs.id) AS \"attempts_used!\",\n    json_agg(\n        (SELECT json_agg(elem->>'result') FROM jsonb_array_elements(g.evaluation_result) AS elem)\n        ORDER BY g.guess_number\n    ) AS evaluations\nFROM gmlw_sessions gs\nJOIN users u ON gs.user_id = u.id\nJOIN gmlw_daily_words dw ON gs.daily_word_id = dw.id\nJOIN gmlw_guesses g ON g.game_session_id = gs.id\nWHERE dw.date = $2 AND gs.game_status IN ('won', 'lost')\nGROUP BY u.id, u.display_name, gs.game_status, gs.id, gs.user_id\nORDER BY (gs.user_id = $1) DESC,\n    (SELECT COUNT(*) FROM gmlw_guesses g WHERE g.game_session_id = gs.id) ASC\nLIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "game_status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "gmlw_sessions",
+            "name": "game_status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "attempts_used!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "evaluations",
+        "type_info": "Json",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "491813fee5b039a84b62e5c728afd3c0805a0fc5624c45af2292e8bb08a269d4"
+}

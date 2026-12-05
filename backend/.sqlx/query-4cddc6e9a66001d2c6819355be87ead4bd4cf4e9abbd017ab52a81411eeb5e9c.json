@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT gs.id, gs.user_id, gs.game_status,\n    (SELECT COUNT(*)::int FROM gmlw_guesses g WHERE g.game_session_id = gs.id) AS \"attempts_used!\"\nFROM gmlw_sessions gs\nWHERE gs.user_id = $1 AND gs.daily_word_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "gmlw_sessions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "gmlw_sessions",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "game_status",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "gmlw_sessions",
+            "name": "game_status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "attempts_used!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "4cddc6e9a66001d2c6819355be87ead4bd4cf4e9abbd017ab52a81411eeb5e9c"
+}

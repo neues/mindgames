@@ -5,6 +5,7 @@ use sqlx::PgPool;
 use std::collections::HashMap;
 
 const MIN_POPULARITY: i32 = 45;
+const MIN_POPULARITY_LONG: i32 = 60; // > 5 letter words
 const MAX_ATTEMPTS: u32 = 10;
 const MAX_ITERATIONS: u32 = 50_000_000;
 
@@ -28,102 +29,55 @@ impl GridTemplate {
 }
 
 // these templates provide the correct distribution of 3-5 letter words for the dictionary, this ratio must be maintained:
-// 6 3-letter words
-// 22 4-letter words
-// 40 5-letter words (8 too many)
-#[rustfmt::skip]
+// 8 3-letter words
+// 24 4-letter words
+// 42 5-letter words (8 too many)
+// 10 7-letter words
+// #[rustfmt::skip]
 pub fn get_templates() -> Vec<GridTemplate> {
     vec![
         // Template 1: Diagonal Corners (0x3, 4x4, 6x5)
         GridTemplate {
             name: "diagonal_corners_1",
-            layout: &[
-                "XOOOO",
-                "OOOOO",
-                "OOOOO",
-                "OOOOO",
-                "OOOOX",
-            ],
+            layout: &["XOOOO", "OOOOO", "OOOOO", "OOOOO", "OOOOX"],
         },
         // Template 2: Diagonal Corners (0x3, 4x4, 6x5)
         GridTemplate {
             name: "diagonal_corners_2",
-            layout: &[
-                "XOOOO",
-                "OOOOO",
-                "OOOOO",
-                "OOOOO",
-                "OOOOX",
-            ],
+            layout: &["XOOOO", "OOOOO", "OOOOO", "OOOOO", "OOOOX"],
         },
         // Template 3: Diagonal Corners (0x3, 4x4, 6x5)
         GridTemplate {
             name: "diagonal_corners_3",
-            layout: &[
-                "XOOOO",
-                "OOOOO",
-                "OOOOO",
-                "OOOOO",
-                "OOOOX",
-            ],
+            layout: &["XOOOO", "OOOOO", "OOOOO", "OOOOO", "OOOOX"],
         },
         // Template 4: Three Corners (2x3, 2x4, 6x5)
         GridTemplate {
             name: "three_corners",
-            layout: &[
-                "XOOOX",
-                "OOOOO",
-                "OOOOO",
-                "OOOOO",
-                "XOOOO",
-            ],
+            layout: &["XOOOX", "OOOOO", "OOOOO", "OOOOO", "XOOOO"],
         },
         // Template 5: Big Bottom (2x3, 4x4, 4x5)
         GridTemplate {
             name: "big_bottom_1",
-            layout: &[
-                "XOOOO",
-                "OOOOO",
-                "OOOOO",
-                "OOOOX",
-                "OOOXX",
-            ],
+            layout: &["XOOOO", "OOOOO", "OOOOO", "OOOOX", "OOOXX"],
         },
         // Template 6: Big Bottom (2x3, 4x4, 4x5)
         GridTemplate {
             name: "big_bottom_2",
-            layout: &[
-                "XOOOO",
-                "OOOOO",
-                "OOOOO",
-                "OOOOX",
-                "OOOXX",
-            ],
+            layout: &["XOOOO", "OOOOO", "OOOOO", "OOOOX", "OOOXX"],
         },
-		// Template 7: Seven Cross (2x7, 8x5)
+        // Template 7: Seven Cross (2x7, 8x5)
         GridTemplate {
             name: "seven_cross",
             layout: &[
-				"XXXOXXX",
-                "XOOOOOX",
-                "XOOOOOX",
-                "OOOOOOO",
-                "XOOOOOX",
-                "XOOOOOX",
-				"XXXOXXX"
+                "XXXOXXX", "XOOOOOX", "XOOOOOX", "OOOOOOO", "XOOOOOX", "XOOOOOX", "XXXOXXX",
             ],
         },
-				// Template 8: Seven Grid (2x7, 8x5)
+        // Template 8: Seven Grid (2x7, 8x5)
         GridTemplate {
             name: "seven_grid",
             layout: &[
-				"XOXOXOX",
-                "OOOOOOO",
-                "XOXOXOX",
-                "OOOOOOO",
-                "XOXOXOX",
-                "OOOOOOO",
-				"XOXOXOX"
+                "XOXOXOX", "OOOOOOO", "XOXOXOX", "OOOOOOO", "XOXOXOX", "OOOOOOO", "XOXOXOX",
             ],
         },
     ]
@@ -562,7 +516,14 @@ pub async fn generate_crossword(pool: &PgPool) -> Option<CrosswordGrid> {
     let templates = get_templates();
     let needed_lengths = required_lengths(&templates);
 
-    let candidates = match fetch_crossword_candidates(pool, &needed_lengths, MIN_POPULARITY).await {
+    let candidates = match fetch_crossword_candidates(
+        pool,
+        &needed_lengths,
+        MIN_POPULARITY,
+        MIN_POPULARITY_LONG,
+    )
+    .await
+    {
         Ok(c) => c,
         Err(e) => {
             tracing::error!("generator: failed to fetch words: {:?}", e);
@@ -608,12 +569,14 @@ async fn fetch_crossword_candidates(
     pool: &PgPool,
     lengths: &[i32],
     min_popularity: i32,
+    min_popularity_long: i32,
 ) -> Result<Vec<WordWithDef>, sqlx::Error> {
     sqlx::query_file_as!(
         WordWithDef,
         "queries/mini_crossword/get_crossword_candidates.sql",
         lengths,
-        min_popularity
+        min_popularity,
+        min_popularity_long
     )
     .fetch_all(pool)
     .await

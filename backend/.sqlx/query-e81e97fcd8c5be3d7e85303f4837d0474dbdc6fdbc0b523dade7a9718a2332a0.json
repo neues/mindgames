@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.word, array_agg(wd.definition ORDER BY wd.position) AS \"definitions!\"\nFROM words w\nJOIN word_definitions wd ON wd.word = w.word\nWHERE w.word_length = ANY($1::int[])\n  AND w.is_proper_noun = false\n  AND w.popularity >= CASE WHEN w.word_length >= 6 THEN $3::int ELSE $2::int END\n  AND (w.last_used_date IS NULL OR w.last_used_date < CURRENT_DATE - INTERVAL '60 days')\n  AND NOT EXISTS (\n    SELECT 1 FROM word_definitions wd2\n    WHERE wd2.word = w.word AND wd2.definition ~* '\\m(slur|derogatory|offensive)\\M'\n  )\nGROUP BY w.word\nORDER BY RANDOM()",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "word",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "words",
+            "name": "word"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "definitions!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4Array",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "e81e97fcd8c5be3d7e85303f4837d0474dbdc6fdbc0b523dade7a9718a2332a0"
+}

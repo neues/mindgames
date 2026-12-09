@@ -24,13 +24,6 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           use-cache: "false"
-      - name: Debug tailnet reachability
-        run: |
-          tailscale status || sudo tailscale status
-          tailscale ip -4 || true
-          tailscale ping -c 3 ${{ secrets.STAGING_HOST }} || true
-          timeout 5 bash -c 'cat < /dev/null > /dev/tcp/${{ secrets.STAGING_HOST }}/22' \
-            && echo TCP_OK || echo TCP_FAIL
       - name: Deploy Preview Environment
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:

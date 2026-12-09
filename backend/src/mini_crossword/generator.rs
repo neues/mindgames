@@ -29,10 +29,10 @@ impl GridTemplate {
 }
 
 // these templates provide the correct distribution of 3-5 letter words for the dictionary, this ratio must be maintained:
-// 8 3-letter words
-// 24 4-letter words
-// 42 5-letter words (8 too many)
-// 10 7-letter words
+// 6 3-letter words
+// 22 4-letter words
+// 40 5-letter words (8 too many)
+// 8 7-letter words
 // #[rustfmt::skip]
 pub fn get_templates() -> Vec<GridTemplate> {
     vec![

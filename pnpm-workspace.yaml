@@ -1,5 +1,5 @@
 saveExact: true
-pmOnFail: ignore # bypass fail for when pnpm pin bumps
+pmOnFail: warn # bypass fail for when pnpm pin bumps
 packages:
   - "frontend"
   - "backend"

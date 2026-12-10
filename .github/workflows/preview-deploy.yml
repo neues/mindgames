@@ -65,11 +65,11 @@ jobs:
             playwright-${{ runner.os }}-
 
       - name: Install Playwright Browsers
-        run: cd frontend && pnpm exec playwright install --with-deps
+        run: cd frontend && pnpm exec playwright install --with-deps chromium
         if: steps.pw-cache.outputs.cache-hit != 'true'
 
       - name: Install Playwright OS deps
-        run: cd frontend && pnpm exec playwright install-deps
+        run: cd frontend && pnpm exec playwright install-deps chromium
         if: steps.pw-cache.outputs.cache-hit == 'true'
 
       - name: Run E2E Playwright tests against Preview

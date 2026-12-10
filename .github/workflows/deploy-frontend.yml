@@ -39,6 +39,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Encode social link text
+        id: social_text
+        env:
+          TEXT: ${{ secrets.VITE_SOCIAL_LINK_TEXT }}
+        run: echo "b64=$(printf '%s' "$TEXT" | base64 -w0)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Build
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 #v 4.4.1
 
@@ -60,7 +66,7 @@ jobs:
             NODE_VERSION=${{ env.NODE_VERSION }}
             VITE_API_URL=${{ secrets.VITE_API_URL }}
             VITE_SOCIAL_LINK=${{ secrets.VITE_SOCIAL_LINK }}
-            VITE_SOCIAL_LINK_TEXT=${{ secrets.VITE_SOCIAL_LINK_TEXT }}
+            VITE_SOCIAL_LINK_TEXT_B64=${{ steps.social_text.outputs.b64 }}
             VITE_SOCIAL_LINK_BUTTON_TEXT=${{ secrets.VITE_SOCIAL_LINK_BUTTON_TEXT }}
             VITE_EXTERNAL_AUTH_USER_SETTINGS_URL=${{ secrets.VITE_EXTERNAL_AUTH_USER_SETTINGS_URL }}
 

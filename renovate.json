@@ -9,7 +9,6 @@
 	"minimumReleaseAge": "3 days",
 	"packageRules": [
 		{
-			"_comment": "remove after playwright fixes their deps for ubuntu 26 runner",
 			"matchManagers": ["github-actions"],
 			"matchFileNames": [".github/workflows/preview-deploy.yml"],
 			"matchDepNames": ["ubuntu"],

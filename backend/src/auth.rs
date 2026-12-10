@@ -5,15 +5,24 @@ use axum::{
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 use openidconnect::{
-    AuthorizationCode, CsrfToken, Nonce, PkceCodeChallenge, PkceCodeVerifier, Scope, TokenResponse,
+    AuthorizationCode, CsrfToken, EndpointMaybeSet, EndpointNotSet, EndpointSet, Nonce,
+    PkceCodeChallenge, PkceCodeVerifier, Scope, TokenResponse,
     core::{CoreAuthenticationFlow, CoreClient, CoreProviderMetadata},
-    reqwest::async_http_client,
+    reqwest,
 };
 use serde::Deserialize;
 use time::Duration;
 use uuid::Uuid;
 pub struct OidcClient {
-    pub client: CoreClient,
+    pub client: CoreClient<
+        EndpointSet,
+        EndpointNotSet,
+        EndpointNotSet,
+        EndpointNotSet,
+        EndpointMaybeSet,
+        EndpointMaybeSet,
+    >,
+    pub http_client: reqwest::Client,
 }
 
 impl OidcClient {
@@ -24,7 +33,12 @@ impl OidcClient {
 
         let issuer = openidconnect::IssuerUrl::new(issuer_url).ok()?;
 
-        let provider_metadata = CoreProviderMetadata::discover_async(issuer, async_http_client)
+        let http_client = reqwest::ClientBuilder::new()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .ok()?;
+
+        let provider_metadata = CoreProviderMetadata::discover_async(issuer, &http_client)
             .await
             .ok()?;
 
@@ -40,7 +54,10 @@ impl OidcClient {
             .ok()?,
         );
 
-        Some(Self { client })
+        Some(Self {
+            client,
+            http_client,
+        })
     }
 }
 
@@ -141,11 +158,20 @@ pub async fn callback(
         return (jar, Redirect::to(&format!("{app_url}/auth/error")));
     };
 
-    let token_response = match oidc
+    let code_request = match oidc
         .client
         .exchange_code(AuthorizationCode::new(params.code))
+    {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!("callback: token endpoint not configured: {:?}", e);
+            return (jar, Redirect::to(&format!("{app_url}/auth/error")));
+        }
+    };
+
+    let token_response = match code_request
         .set_pkce_verifier(pkce_verifier)
-        .request_async(async_http_client)
+        .request_async(&oidc.http_client)
         .await
     {
         Ok(t) => t,

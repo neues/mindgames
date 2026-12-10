@@ -35,11 +35,11 @@ jobs:
             playwright-${{ runner.os }}-
 
       - name: Install Playwright Browsers
-        run: pnpm exec playwright install --with-deps
+        run: pnpm exec playwright install --with-deps chromium
         if: steps.pw-cache.outputs.cache-hit != 'true'
 
       - name: Install Playwright OS deps
-        run: pnpm exec playwright install-deps
+        run: pnpm exec playwright install-deps chromium
         if: steps.pw-cache.outputs.cache-hit == 'true'
 
       - name: Type check

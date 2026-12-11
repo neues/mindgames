@@ -4,7 +4,7 @@ import { vars } from 'styles/tokens.css';
 export const miniDaysResults = style({
 	display: 'flex',
 	justifyContent: 'space-around',
-	margin: '16px 8px',
+	margin: '16px 0',
 });
 
 export const miniDay = style({

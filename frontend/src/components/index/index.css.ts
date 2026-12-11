@@ -10,5 +10,4 @@ export const appTitleImage = style({
 
 export const footerStyle = style({
 	margin: '16px',
-	marginTop: 'auto',
 });

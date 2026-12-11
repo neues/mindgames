@@ -8,218 +8,218 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root';
-import { Route as IndexRouteImport } from './routes/index';
-import { Route as CreditsRouteImport } from './routes/credits';
-import { Route as GmlwRouteImport } from './routes/gmlw';
-import { Route as MiniRouteImport } from './routes/mini';
-import { Route as GmlwIndexRouteImport } from './routes/gmlw/index';
-import { Route as GmlwResultsRouteImport } from './routes/gmlw/results';
-import { Route as MiniIndexRouteImport } from './routes/mini/index';
-import { Route as MiniResultsRouteImport } from './routes/mini/results';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as CreditsRouteImport } from './routes/credits'
+import { Route as GmlwRouteImport } from './routes/gmlw'
+import { Route as MiniRouteImport } from './routes/mini'
+import { Route as GmlwIndexRouteImport } from './routes/gmlw/index'
+import { Route as GmlwResultsRouteImport } from './routes/gmlw/results'
+import { Route as MiniIndexRouteImport } from './routes/mini/index'
+import { Route as MiniResultsRouteImport } from './routes/mini/results'
 
 const IndexRoute = IndexRouteImport.update({
-	id: '/',
-	path: '/',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CreditsRoute = CreditsRouteImport.update({
-	id: '/credits',
-	path: '/credits',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/credits',
+  path: '/credits',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GmlwRoute = GmlwRouteImport.update({
-	id: '/gmlw',
-	path: '/gmlw',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/gmlw',
+  path: '/gmlw',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MiniRoute = MiniRouteImport.update({
-	id: '/mini',
-	path: '/mini',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/mini',
+  path: '/mini',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GmlwIndexRoute = GmlwIndexRouteImport.update({
-	id: '/',
-	path: '/',
-	getParentRoute: () => GmlwRoute,
-} as any);
+  id: '/',
+  path: '/',
+  getParentRoute: () => GmlwRoute,
+} as any)
 const GmlwResultsRoute = GmlwResultsRouteImport.update({
-	id: '/results',
-	path: '/results',
-	getParentRoute: () => GmlwRoute,
-} as any);
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => GmlwRoute,
+} as any)
 const MiniIndexRoute = MiniIndexRouteImport.update({
-	id: '/',
-	path: '/',
-	getParentRoute: () => MiniRoute,
-} as any);
+  id: '/',
+  path: '/',
+  getParentRoute: () => MiniRoute,
+} as any)
 const MiniResultsRoute = MiniResultsRouteImport.update({
-	id: '/results',
-	path: '/results',
-	getParentRoute: () => MiniRoute,
-} as any);
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => MiniRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-	'/': typeof IndexRoute;
-	'/credits': typeof CreditsRoute;
-	'/gmlw': typeof GmlwRouteWithChildren;
-	'/mini': typeof MiniRouteWithChildren;
-	'/gmlw/results': typeof GmlwResultsRoute;
-	'/mini/results': typeof MiniResultsRoute;
-	'/gmlw/': typeof GmlwIndexRoute;
-	'/mini/': typeof MiniIndexRoute;
+  '/': typeof IndexRoute
+  '/credits': typeof CreditsRoute
+  '/gmlw': typeof GmlwRouteWithChildren
+  '/mini': typeof MiniRouteWithChildren
+  '/gmlw/results': typeof GmlwResultsRoute
+  '/mini/results': typeof MiniResultsRoute
+  '/gmlw/': typeof GmlwIndexRoute
+  '/mini/': typeof MiniIndexRoute
 }
 export interface FileRoutesByTo {
-	'/': typeof IndexRoute;
-	'/credits': typeof CreditsRoute;
-	'/gmlw/results': typeof GmlwResultsRoute;
-	'/mini/results': typeof MiniResultsRoute;
-	'/gmlw': typeof GmlwIndexRoute;
-	'/mini': typeof MiniIndexRoute;
+  '/': typeof IndexRoute
+  '/credits': typeof CreditsRoute
+  '/gmlw/results': typeof GmlwResultsRoute
+  '/mini/results': typeof MiniResultsRoute
+  '/gmlw': typeof GmlwIndexRoute
+  '/mini': typeof MiniIndexRoute
 }
 export interface FileRoutesById {
-	__root__: typeof rootRouteImport;
-	'/': typeof IndexRoute;
-	'/credits': typeof CreditsRoute;
-	'/gmlw': typeof GmlwRouteWithChildren;
-	'/mini': typeof MiniRouteWithChildren;
-	'/gmlw/results': typeof GmlwResultsRoute;
-	'/mini/results': typeof MiniResultsRoute;
-	'/gmlw/': typeof GmlwIndexRoute;
-	'/mini/': typeof MiniIndexRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/credits': typeof CreditsRoute
+  '/gmlw': typeof GmlwRouteWithChildren
+  '/mini': typeof MiniRouteWithChildren
+  '/gmlw/results': typeof GmlwResultsRoute
+  '/mini/results': typeof MiniResultsRoute
+  '/gmlw/': typeof GmlwIndexRoute
+  '/mini/': typeof MiniIndexRoute
 }
 export interface FileRouteTypes {
-	fileRoutesByFullPath: FileRoutesByFullPath;
-	fullPaths:
-		| '/'
-		| '/credits'
-		| '/gmlw'
-		| '/mini'
-		| '/gmlw/results'
-		| '/mini/results'
-		| '/gmlw/'
-		| '/mini/';
-	fileRoutesByTo: FileRoutesByTo;
-	to: '/' | '/credits' | '/gmlw/results' | '/mini/results' | '/gmlw' | '/mini';
-	id:
-		| '__root__'
-		| '/'
-		| '/credits'
-		| '/gmlw'
-		| '/mini'
-		| '/gmlw/results'
-		| '/mini/results'
-		| '/gmlw/'
-		| '/mini/';
-	fileRoutesById: FileRoutesById;
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/credits'
+    | '/gmlw'
+    | '/mini'
+    | '/gmlw/results'
+    | '/mini/results'
+    | '/gmlw/'
+    | '/mini/'
+  fileRoutesByTo: FileRoutesByTo
+  to: '/' | '/credits' | '/gmlw/results' | '/mini/results' | '/gmlw' | '/mini'
+  id:
+    | '__root__'
+    | '/'
+    | '/credits'
+    | '/gmlw'
+    | '/mini'
+    | '/gmlw/results'
+    | '/mini/results'
+    | '/gmlw/'
+    | '/mini/'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-	IndexRoute: typeof IndexRoute;
-	CreditsRoute: typeof CreditsRoute;
-	GmlwRoute: typeof GmlwRouteWithChildren;
-	MiniRoute: typeof MiniRouteWithChildren;
+  IndexRoute: typeof IndexRoute
+  CreditsRoute: typeof CreditsRoute
+  GmlwRoute: typeof GmlwRouteWithChildren
+  MiniRoute: typeof MiniRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
-	interface FileRoutesByPath {
-		'/': {
-			id: '/';
-			path: '/';
-			fullPath: '/';
-			preLoaderRoute: typeof IndexRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/credits': {
-			id: '/credits';
-			path: '/credits';
-			fullPath: '/credits';
-			preLoaderRoute: typeof CreditsRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/gmlw': {
-			id: '/gmlw';
-			path: '/gmlw';
-			fullPath: '/gmlw';
-			preLoaderRoute: typeof GmlwRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/mini': {
-			id: '/mini';
-			path: '/mini';
-			fullPath: '/mini';
-			preLoaderRoute: typeof MiniRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/gmlw/': {
-			id: '/gmlw/';
-			path: '/';
-			fullPath: '/gmlw/';
-			preLoaderRoute: typeof GmlwIndexRouteImport;
-			parentRoute: typeof GmlwRoute;
-		};
-		'/gmlw/results': {
-			id: '/gmlw/results';
-			path: '/results';
-			fullPath: '/gmlw/results';
-			preLoaderRoute: typeof GmlwResultsRouteImport;
-			parentRoute: typeof GmlwRoute;
-		};
-		'/mini/': {
-			id: '/mini/';
-			path: '/';
-			fullPath: '/mini/';
-			preLoaderRoute: typeof MiniIndexRouteImport;
-			parentRoute: typeof MiniRoute;
-		};
-		'/mini/results': {
-			id: '/mini/results';
-			path: '/results';
-			fullPath: '/mini/results';
-			preLoaderRoute: typeof MiniResultsRouteImport;
-			parentRoute: typeof MiniRoute;
-		};
-	}
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/credits': {
+      id: '/credits'
+      path: '/credits'
+      fullPath: '/credits'
+      preLoaderRoute: typeof CreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gmlw': {
+      id: '/gmlw'
+      path: '/gmlw'
+      fullPath: '/gmlw'
+      preLoaderRoute: typeof GmlwRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mini': {
+      id: '/mini'
+      path: '/mini'
+      fullPath: '/mini'
+      preLoaderRoute: typeof MiniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gmlw/': {
+      id: '/gmlw/'
+      path: '/'
+      fullPath: '/gmlw/'
+      preLoaderRoute: typeof GmlwIndexRouteImport
+      parentRoute: typeof GmlwRoute
+    }
+    '/gmlw/results': {
+      id: '/gmlw/results'
+      path: '/results'
+      fullPath: '/gmlw/results'
+      preLoaderRoute: typeof GmlwResultsRouteImport
+      parentRoute: typeof GmlwRoute
+    }
+    '/mini/': {
+      id: '/mini/'
+      path: '/'
+      fullPath: '/mini/'
+      preLoaderRoute: typeof MiniIndexRouteImport
+      parentRoute: typeof MiniRoute
+    }
+    '/mini/results': {
+      id: '/mini/results'
+      path: '/results'
+      fullPath: '/mini/results'
+      preLoaderRoute: typeof MiniResultsRouteImport
+      parentRoute: typeof MiniRoute
+    }
+  }
 }
 
 interface GmlwRouteChildren {
-	GmlwResultsRoute: typeof GmlwResultsRoute;
-	GmlwIndexRoute: typeof GmlwIndexRoute;
+  GmlwResultsRoute: typeof GmlwResultsRoute
+  GmlwIndexRoute: typeof GmlwIndexRoute
 }
 
 const GmlwRouteChildren: GmlwRouteChildren = {
-	GmlwResultsRoute: GmlwResultsRoute,
-	GmlwIndexRoute: GmlwIndexRoute,
-};
+  GmlwResultsRoute: GmlwResultsRoute,
+  GmlwIndexRoute: GmlwIndexRoute,
+}
 
-const GmlwRouteWithChildren = GmlwRoute._addFileChildren(GmlwRouteChildren);
+const GmlwRouteWithChildren = GmlwRoute._addFileChildren(GmlwRouteChildren)
 
 interface MiniRouteChildren {
-	MiniResultsRoute: typeof MiniResultsRoute;
-	MiniIndexRoute: typeof MiniIndexRoute;
+  MiniResultsRoute: typeof MiniResultsRoute
+  MiniIndexRoute: typeof MiniIndexRoute
 }
 
 const MiniRouteChildren: MiniRouteChildren = {
-	MiniResultsRoute: MiniResultsRoute,
-	MiniIndexRoute: MiniIndexRoute,
-};
+  MiniResultsRoute: MiniResultsRoute,
+  MiniIndexRoute: MiniIndexRoute,
+}
 
-const MiniRouteWithChildren = MiniRoute._addFileChildren(MiniRouteChildren);
+const MiniRouteWithChildren = MiniRoute._addFileChildren(MiniRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-	IndexRoute: IndexRoute,
-	CreditsRoute: CreditsRoute,
-	GmlwRoute: GmlwRouteWithChildren,
-	MiniRoute: MiniRouteWithChildren,
-};
+  IndexRoute: IndexRoute,
+  CreditsRoute: CreditsRoute,
+  GmlwRoute: GmlwRouteWithChildren,
+  MiniRoute: MiniRouteWithChildren,
+}
 export const routeTree = rootRouteImport
-	._addFileChildren(rootRouteChildren)
-	._addFileTypes<FileRouteTypes>();
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
 
-import type { getRouter } from './router.tsx';
-import type { createStart } from '@tanstack/react-start';
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
 declare module '@tanstack/react-start' {
-	interface Register {
-		ssr: true;
-		router: Awaited<ReturnType<typeof getRouter>>;
-	}
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
 }

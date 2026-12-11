@@ -11,14 +11,6 @@ const Index = () => {
 	const [showSocialLinkModal, setShowSocialLinkModal] = useState(false);
 	const socialLink = import.meta.env.VITE_SOCIAL_LINK;
 	const socialLinkButtonText = import.meta.env.VITE_SOCIAL_LINK_BUTTON_TEXT;
-	const socialLinkText = import.meta.env.VITE_SOCIAL_LINK_TEXT;
-	// oxlint-disable-next-line no-console
-	console.log(
-		'socialLink, socialLinkbuttonText, socialLinkText: ',
-		socialLink,
-		socialLinkButtonText,
-		socialLinkText
-	);
 	return (
 		<>
 			<GameContainer>

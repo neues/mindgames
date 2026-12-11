@@ -1,13 +1,15 @@
+import type { ReactNode } from 'react';
 import type { MiniDailyTime, AnnotatedMiniWeeklyPlayerTime } from 'types/miniResults.types';
 import { useLocale } from 'hooks/useLocale';
 import {
-	leaderboardTable,
 	leaderboardRow,
 	winningRow,
 	winIndicatorColumn,
-} from './miniweekleaderboard.css';
+	leaderboardCell,
+} from 'components/shared/leaderboard/leaderboard.css';
 import LeaderboardStatusMessage from 'components/shared/LeaderboardStatusMessage';
 import WinIndicators from 'components/shared/winIndicators/WinIndicators';
+import LeaderboardTable from 'components/shared/leaderboard/LeaderboardTable';
 import { formatTime } from 'utils/dateTimeUtils';
 
 const getTimeEntryDisplayValue = (timeEntry: MiniDailyTime) => {
@@ -41,9 +43,10 @@ const getCellTitle = (timeEntry: MiniDailyTime): string => {
 interface MiniWeekLeaderboardProps {
 	players: AnnotatedMiniWeeklyPlayerTime[];
 	week: 'currentWeek' | 'previousWeek';
+	title?: ReactNode;
 }
 
-const MiniWeekLeaderboard = ({ players, week }: MiniWeekLeaderboardProps) => {
+const MiniWeekLeaderboard = ({ players, week, title }: MiniWeekLeaderboardProps) => {
 	const locale = useLocale();
 	if (players.length === 0) return <p>No completed puzzles this week.</p>;
 
@@ -54,58 +57,41 @@ const MiniWeekLeaderboard = ({ players, week }: MiniWeekLeaderboardProps) => {
 		validPlayers.length > 0 ? Math.min(...validPlayers.map((p) => p.average_time!)) : Infinity;
 
 	return (
-		<table className={leaderboardTable[week]}>
-			<thead>
-				<tr>
-					<th
-						className={winIndicatorColumn}
-						aria-label='win descriptors'
-					/>
-					<th>Player</th>
-					<th>Avg</th>
-					{dates.map((date) => (
-						<th key={date}>
-							{new Date(date + 'T00:00:00').toLocaleDateString(locale, {
-								weekday: 'short',
-							})}
-						</th>
-					))}
-				</tr>
-			</thead>
-			<tbody>
-				{players.map((player) => {
-					const isWinning = player.average_time === minAvg;
-
-					return (
-						<tr
-							key={player.display_name}
-							className={[leaderboardRow, isWinning ? winningRow : ''].filter(Boolean).join(' ')}
-						>
-							<td className={winIndicatorColumn}>
-								<WinIndicators
-									isLowest={player.isLowest}
-									isWinning={player.isWinning}
-									wonLastWeek={player.wonLastWeek}
-									theme='MINI'
-								/>
-							</td>
-							<td>{player.display_name}</td>
-							<td>
-								{player.average_time !== null ? formatTime(Math.round(player.average_time)) : '-'}
-							</td>
-							{player.daily_times.map((day) => (
-								<td
-									key={day.date}
-									title={getCellTitle(day)}
-								>
-									{getTimeEntryDisplayValue(day)}
-								</td>
-							))}
-						</tr>
-					);
-				})}
-			</tbody>
-		</table>
+		<LeaderboardTable
+			variant={week === 'currentWeek' ? 'miniCurrentWeek' : 'miniPreviousWeek'}
+			title={title}
+			winningRowClassName={winningRow}
+			rowClassName={leaderboardRow}
+			winIndicatorColumnClassName={winIndicatorColumn}
+			players={players}
+			isWinning={(player) => player.average_time === minAvg}
+			renderWinIndicator={(player) => (
+				<WinIndicators
+					isLowest={player.isLowest}
+					isWinning={player.isWinning}
+					wonLastWeek={player.wonLastWeek}
+					theme='MINI'
+				/>
+			)}
+			renderAvg={(player) =>
+				player.average_time !== null ? formatTime(Math.round(player.average_time)) : '-'
+			}
+			dates={dates}
+			renderDayHeader={(date) =>
+				new Date(date + 'T00:00:00').toLocaleDateString(locale, { weekday: 'short' })
+			}
+			renderDays={(player) =>
+				player.daily_times.map((day) => (
+					<td
+						key={day.date}
+						className={leaderboardCell}
+						title={getCellTitle(day)}
+					>
+						{getTimeEntryDisplayValue(day)}
+					</td>
+				))
+			}
+		/>
 	);
 };
 

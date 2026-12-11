@@ -1,10 +1,20 @@
+import type { ReactNode } from 'react';
 import { getRouteApi } from '@tanstack/react-router';
 import WinIndicator from 'components/shared/winIndicators/WinIndicator';
-import { leaderboardTable, wonLastWeekRow, winIndicatorColumn } from './leaderboardtable.css.ts';
+import LeaderboardTable from 'components/shared/leaderboard/LeaderboardTable';
+import {
+	leaderboardRow,
+	wonLastWeekRow,
+	winIndicatorColumn,
+} from 'components/shared/leaderboard/leaderboard.css';
 
 const routeApi = getRouteApi('/gmlw/results');
 
-const PreviousWeekLeaderboard = () => {
+interface PreviousWeekLeaderboardProps {
+	title?: ReactNode;
+}
+
+const PreviousWeekLeaderboard = ({ title }: PreviousWeekLeaderboardProps) => {
 	const { leaderboard, lastWeekAvgMinPlayers } = routeApi.useLoaderData({
 		select: (d) => ({
 			leaderboard: d.leaderboard,
@@ -15,38 +25,24 @@ const PreviousWeekLeaderboard = () => {
 	if (!leaderboard || leaderboard.previous_week.length === 0) return null;
 
 	return (
-		<table className={leaderboardTable}>
-			<thead>
-				<tr>
-					<th
-						className={winIndicatorColumn}
-						aria-label='win descriptors'
-					></th>
-					<th>Player</th>
-					<th>Avg</th>
-					<th>Total</th>
-				</tr>
-			</thead>
-			<tbody>
-				{leaderboard.previous_week.map((player) => (
-					<tr
-						key={player.display_name}
-						className={
-							lastWeekAvgMinPlayers.includes(player.display_name) ? wonLastWeekRow : undefined
-						}
-					>
-						<td className={winIndicatorColumn}>
-							{lastWeekAvgMinPlayers.includes(player.display_name) && (
-								<WinIndicator variant='GMLWwonLastWeek' />
-							)}
-						</td>
-						<td>{player.display_name}</td>
-						<td>{player.qualified ? player.avg : `${player.avg}*`}</td>
-						<td>{player.qualified ? player.total_guesses : `${player.total_guesses}*`}</td>
-					</tr>
-				))}
-			</tbody>
-		</table>
+		<LeaderboardTable
+			variant='gmlwPreviousWeek'
+			title={title}
+			winningRowClassName={wonLastWeekRow}
+			rowClassName={leaderboardRow}
+			winIndicatorColumnClassName={winIndicatorColumn}
+			players={leaderboard.previous_week}
+			isWinning={(player) => lastWeekAvgMinPlayers.includes(player.display_name)}
+			renderWinIndicator={(player) =>
+				lastWeekAvgMinPlayers.includes(player.display_name) && (
+					<WinIndicator variant='GMLWwonLastWeek' />
+				)
+			}
+			renderAvg={(player) => (player.qualified ? player.avg : `${player.avg}*`)}
+			renderTotal={(player) =>
+				player.qualified ? player.total_guesses : `${player.total_guesses}*`
+			}
+		/>
 	);
 };
 

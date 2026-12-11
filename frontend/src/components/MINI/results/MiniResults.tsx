@@ -2,8 +2,8 @@ import { getRouteApi } from '@tanstack/react-router';
 import { useLocale } from 'hooks/useLocale';
 import MINIDailyResults from './MINIDailyResults';
 import MiniWeekLeaderboard from './MiniWeekLeaderboard';
-import { miniResultsPage, leaderboardContainer } from './MINIResults.css';
-import { dayTitle } from './minidailyresults.css';
+import { miniResultsPage } from './MINIResults.css';
+
 const routeApi = getRouteApi('/mini/results');
 
 const MiniResults = () => {
@@ -31,22 +31,18 @@ const MiniResults = () => {
 
 			{leaderboardData && (
 				<>
-					<div className={leaderboardContainer}>
-						<h3 className={dayTitle.today}>Weekly: {weekLabel}</h3>
-						<MiniWeekLeaderboard
-							players={currentWeekLeaderboard}
-							week='currentWeek'
-						/>
-					</div>
+					<MiniWeekLeaderboard
+						players={currentWeekLeaderboard}
+						week='currentWeek'
+						title={`Weekly: ${weekLabel}`}
+					/>
 
 					{leaderboardData.previous_week.length > 0 && (
-						<div className={leaderboardContainer}>
-							<h3 className={dayTitle.yesterday}>Previous Week</h3>
-							<MiniWeekLeaderboard
-								players={previousWeekLeaderboard}
-								week='previousWeek'
-							/>
-						</div>
+						<MiniWeekLeaderboard
+							players={previousWeekLeaderboard}
+							week='previousWeek'
+							title='Previous Week'
+						/>
 					)}
 				</>
 			)}

@@ -1,19 +1,26 @@
+import type { ReactNode } from 'react';
 import { getRouteApi } from '@tanstack/react-router';
 import { useLocale } from 'hooks/useLocale';
 import WinIndicator from 'components/shared/winIndicators/WinIndicator';
 import { DailyScore } from 'types/results.types';
+import LeaderboardTable from 'components/shared/leaderboard/LeaderboardTable';
+import { leaderboardTableMessage } from './leaderboardtable.css.ts';
 import {
-	leaderboardTable,
-	leaderboardTableMessage,
-	winIndicatorColumn,
+	leaderboardRow,
 	winningRow,
-} from './leaderboardtable.css.ts';
+	winIndicatorColumn,
+	leaderboardCell,
+} from 'components/shared/leaderboard/leaderboard.css';
 
 const routeApi = getRouteApi('/gmlw/results');
 
 const statusSpan = (text: string) => <span className={leaderboardTableMessage}>{text}</span>;
 
-const CurrentWeekLeaderboard = () => {
+interface CurrentWeekLeaderboardProps {
+	title?: ReactNode;
+}
+
+const CurrentWeekLeaderboard = ({ title }: CurrentWeekLeaderboardProps) => {
 	const { leaderboard, currentAvgMinPlayers } = routeApi.useLoaderData({
 		select: (d) => ({
 			leaderboard: d.leaderboard,
@@ -46,62 +53,49 @@ const CurrentWeekLeaderboard = () => {
 	};
 
 	return (
-		<table className={leaderboardTable}>
-			<thead>
-				<tr>
-					<th
-						className={winIndicatorColumn}
-						aria-label='win descriptors'
-					></th>
-
-					<th>Player</th>
-					<th>Avg</th>
-					<th>Total</th>
-					{allDates.map((date) => (
-						<th key={date}>
-							{new Date(date).toLocaleDateString(locale, {
-								weekday: 'short',
-								day: 'numeric',
-							})}
-						</th>
-					))}
-				</tr>
-			</thead>
-			<tbody>
-				{leaderboard.current_week.map((player) => (
-					<tr
-						key={player.display_name}
-						className={currentAvgMinPlayers.includes(player.display_name) ? winningRow : undefined}
-					>
-						<td className={winIndicatorColumn}>
-							{currentAvgMinPlayers.includes(player.display_name) && (
-								<WinIndicator variant='GMLWwinning' />
-							)}
+		<LeaderboardTable
+			variant='gmlwCurrentWeek'
+			title={title}
+			winningRowClassName={winningRow}
+			rowClassName={leaderboardRow}
+			winIndicatorColumnClassName={winIndicatorColumn}
+			players={leaderboard.current_week}
+			isWinning={(player) => currentAvgMinPlayers.includes(player.display_name)}
+			renderWinIndicator={(player) =>
+				currentAvgMinPlayers.includes(player.display_name) && <WinIndicator variant='GMLWwinning' />
+			}
+			renderAvg={(player) =>
+				player.current_avg === null
+					? statusSpan('hidden')
+					: player.qualified
+						? player.current_avg
+						: `${player.current_avg}*`
+			}
+			renderTotal={(player) =>
+				player.current_avg === null
+					? statusSpan('hidden')
+					: player.qualified
+						? player.total_guesses
+						: `${player.total_guesses}*`
+			}
+			dates={allDates}
+			renderDayHeader={(date) =>
+				new Date(date).toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })
+			}
+			renderDays={(player) =>
+				allDates.map((date) => {
+					const entry = player.daily_scores.find((d) => d.date === date);
+					return (
+						<td
+							key={date}
+							className={leaderboardCell}
+						>
+							{getScoreEntryDisplayValue(entry)}
 						</td>
-
-						<td>{player.display_name}</td>
-						<td>
-							{player.current_avg === null
-								? statusSpan('hidden')
-								: player.qualified
-									? player.current_avg
-									: `${player.current_avg}*`}
-						</td>
-						<td>
-							{player.current_avg === null
-								? statusSpan('hidden')
-								: player.qualified
-									? player.total_guesses
-									: `${player.total_guesses}*`}
-						</td>
-						{allDates.map((date) => {
-							const entry = player.daily_scores.find((d) => d.date === date);
-							return <td key={date}>{getScoreEntryDisplayValue(entry)}</td>;
-						})}
-					</tr>
-				))}
-			</tbody>
-		</table>
+					);
+				})
+			}
+		/>
 	);
 };
 

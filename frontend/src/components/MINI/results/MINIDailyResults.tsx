@@ -1,5 +1,6 @@
 import MiniResultsGrid from './MiniDayResultsTable';
-import { miniDaysResults, miniDay, dayTitle } from './minidailyresults.css';
+import { miniDaysResults, miniDay } from './minidailyresults.css';
+import { leaderboardTitle } from 'components/shared/leaderboard/leaderboard.css';
 import type { AnnotatedMiniPlayerResult, MiniPlayerResult } from 'types/miniResults.types';
 
 interface MINIDailyResultsProps {
@@ -11,7 +12,7 @@ const MINIDailyResults = ({ todayResults, yesterdayResults }: MINIDailyResultsPr
 	return (
 		<div className={miniDaysResults}>
 			<div className={miniDay}>
-				<h3 className={dayTitle.today}>Today</h3>
+				<h3 className={leaderboardTitle.miniPrimary}>Today</h3>
 				{todayResults.length > 0 ? (
 					<MiniResultsGrid
 						results={todayResults}
@@ -23,7 +24,7 @@ const MINIDailyResults = ({ todayResults, yesterdayResults }: MINIDailyResultsPr
 			</div>
 
 			<div className={miniDay}>
-				<h3 className={dayTitle.yesterday}>Yesterday</h3>
+				<h3 className={leaderboardTitle.miniSecondary}>Yesterday</h3>
 				{yesterdayResults.length > 0 ? (
 					<MiniResultsGrid
 						results={yesterdayResults}

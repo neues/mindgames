@@ -84,14 +84,10 @@ const Results = () => {
 
 			{leaderboardData && (
 				<>
-					<h3 className={resultsPageH3}>Weekly: {weekLabel}</h3>
-					<CurrentWeekLeaderboard />
+					<CurrentWeekLeaderboard title={`Weekly: ${weekLabel}`} />
 
 					{leaderboardData.previous_week.length > 0 && (
-						<>
-							<h3 className={resultsPageH3}>Previous Week</h3>
-							<PreviousWeekLeaderboard />
-						</>
+						<PreviousWeekLeaderboard title='Previous Week' />
 					)}
 				</>
 			)}

@@ -27,7 +27,7 @@
 	},
 	"devDependencies": {
 		"@babel/core": "8.1.5",
-		"@playwright/test": "1.65.2",
+		"@playwright/test": "1.66.0",
 		"@rolldown/plugin-babel": "0.3.2",
 		"@tanstack/router-plugin": "1.170.1",
 		"@types/babel__core": "7.20.5",

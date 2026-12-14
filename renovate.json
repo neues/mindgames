@@ -82,9 +82,9 @@
 			"matchUpdateTypes": ["minor", "patch"]
 		},
 		{
-			"groupName": "npm patch updates",
+			"groupName": "npm all nonmajor updates",
 			"matchManagers": ["npm"],
-			"matchUpdateTypes": ["patch"]
+			"matchUpdateTypes": ["minor", "patch"]
 		}
 	]
 }

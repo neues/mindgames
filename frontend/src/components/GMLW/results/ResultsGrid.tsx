@@ -26,6 +26,7 @@ import {
 	pointerY,
 	pointerFromCenter,
 } from './resultsgrid.css.ts';
+import OverflowMarquee from 'components/shared/overflowMarquee/OverflowMarquee.tsx';
 
 interface ResultsGridProps {
 	result: PlayerResult;
@@ -476,7 +477,9 @@ const ResultsGrid = ({
 				</div>
 
 				<div className={resultsGridHeader}>
-					<span className={resultsGridName}>{result.display_name}</span>
+					<span className={resultsGridName}>
+						<OverflowMarquee>{result.display_name}</OverflowMarquee>
+					</span>
 					<span className={resultsGridScore}>
 						{result.game_status === 'won' ? `${result.attempts_used}/6` : 'X/6'}
 					</span>

@@ -79,9 +79,7 @@ const CurrentWeekLeaderboard = ({ title }: CurrentWeekLeaderboardProps) => {
 						: `${player.total_guesses}*`
 			}
 			dates={allDates}
-			renderDayHeader={(date) =>
-				new Date(date).toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })
-			}
+			renderDayHeader={(date) => new Date(date).toLocaleDateString(locale, { weekday: 'short' })}
 			renderDays={(player) =>
 				allDates.map((date) => {
 					const entry = player.daily_scores.find((d) => d.date === date);

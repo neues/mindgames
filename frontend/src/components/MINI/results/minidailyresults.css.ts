@@ -13,5 +13,5 @@ export const miniDay = style({
 	backgroundColor: vars.mindgames.color.backdrop,
 	borderRadius: '4px',
 	width: '50%',
-	boxShadow: vars.mindgames.shadow.boxShadowMedium,
+	// border: `1px solid ${vars.mindgames.color.surface}`,
 });

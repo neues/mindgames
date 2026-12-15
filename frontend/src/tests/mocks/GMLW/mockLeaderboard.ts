@@ -8,6 +8,11 @@ export const mockLeaderboard: LeaderboardResponse = {
 			display_name: 'alice',
 			daily_scores: [
 				{
+					date: new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0],
+					score: 3,
+					status: 'hidden',
+				},
+				{
 					date: new Date(Date.now() - 6 * 86400000).toISOString().split('T')[0],
 					score: 2,
 					status: 'won',

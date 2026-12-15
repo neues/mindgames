@@ -67,4 +67,3 @@ services:
 
 volumes:
   postgres_data19:
-  postgres_data:

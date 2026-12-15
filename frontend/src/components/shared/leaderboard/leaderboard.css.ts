@@ -4,22 +4,32 @@ import { vars } from 'styles/tokens.css.ts';
 const evenRowBg = createVar();
 
 export const leaderboardContainer = style({
-	margin: '32px 8px',
 	boxShadow: vars.mindgames.shadow.boxShadowMedium,
 	borderRadius: '8px',
+	margin: '32px auto',
+	width: 'calc(100% - 16px)',
+	maxWidth: '720px',
+	// border: `1px solid ${vars.mindgames.color.surface}`,
+});
+
+export const leaderboardScroll = style({
+	overflowX: 'auto',
+	scrollbarColor: `${vars.mindgames.color.surface} ${vars.mindgames.color.backdrop}`,
+	scrollbarWidth: 'none',
+	borderRadius: '0 0 8px 8px',
 });
 
 export const leaderboardTableBase = style({
 	lineHeight: '1.5',
 	margin: '0 auto',
-	padding: '4px',
 	borderRadius: '4px',
 	backgroundColor: vars.mindgames.color.backdrop,
-	borderCollapse: 'collapse',
+	borderCollapse: 'separate',
 	borderSpacing: '0px',
 	tableLayout: 'fixed',
-	maxWidth: '1280px',
 	width: '100%',
+	minWidth: 'max-content',
+	maxWidth: '720px',
 	whiteSpace: 'nowrap',
 	fontSize: '0.85rem',
 });
@@ -31,20 +41,14 @@ export const leaderboardHeaderCell = style({
 });
 
 export const leaderboardCell = style({
-	maxWidth: '80px',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
-	selectors: {
-		'&:first-child': {
-			borderTopLeftRadius: '4px',
-			borderBottomLeftRadius: '4px',
-		},
-		'&:last-child': {
-			borderBottomRightRadius: '4px',
-			borderTopRightRadius: '4px',
-		},
-	},
+});
+
+export const dayColumn = style({
+	width: '36px',
+	minWidth: '36px',
 });
 
 export const leaderboardTable = styleVariants({
@@ -64,6 +68,10 @@ export const leaderboardTable = styleVariants({
 		leaderboardTableBase,
 		{ vars: { [evenRowBg]: vars.gmlw.color.primaryBackground } },
 	],
+});
+
+export const leaderboardScrollable = style({
+	minWidth: '425px',
 });
 
 const leaderboardTitleBase = style({
@@ -111,4 +119,42 @@ export const winIndicatorColumn = style({
 	width: '20px',
 	fontSize: '1.15rem',
 	lineHeight: '1rem',
+});
+
+const frozenCellBase = style({
+	position: 'sticky',
+	zIndex: 2,
+	backgroundColor: vars.mindgames.color.backdrop,
+	selectors: {
+		'tr:nth-of-type(even) &': {
+			backgroundColor: evenRowBg,
+		},
+	},
+});
+
+export const frozenIndicator = style([
+	frozenCellBase,
+	{ left: 0, width: '16px', minWidth: '16px', maxWidth: '16px' },
+]);
+export const frozenName = style([
+	frozenCellBase,
+	{ left: '16px', width: '70px', minWidth: '70px', maxWidth: '130px' },
+]);
+export const frozenAvg = style([frozenCellBase, { left: '86px', width: '32px', minWidth: '32px' }]);
+export const frozenTotal = style([
+	frozenCellBase,
+	{ left: '118px', width: '30px', minWidth: '30px' },
+]);
+
+export const frozenColGroupEdge = style({
+	borderRight: `1px solid ${vars.gmlw.color.primaryAccent}`,
+	boxShadow: vars.mindgames.shadow.boxShadowMedium,
+});
+
+export const leaderboardCompact = style({
+	width: 'max-content',
+});
+
+export const leaderboardContainerCompact = style({
+	width: 'max-content',
 });

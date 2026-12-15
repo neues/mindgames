@@ -5,6 +5,7 @@ export const mockMiniPlayers: MiniPlayerResult[] = [
 	{ display_name: 'Bob', time_taken_seconds: 62 },
 	{ display_name: 'Charlie', time_taken_seconds: 38 },
 	{ display_name: 'Diana', time_taken_seconds: 51 },
+	{ display_name: 'looooooongusername', time_taken_seconds: 101 },
 ];
 
 export const mockMiniCompletedPlayers: string[] = ['Alice', 'Bob', 'Charlie', 'Diana'];
@@ -17,6 +18,7 @@ export const mockMiniResults: MiniResultsResponse = {
 			{ display_name: 'Alice', time_taken_seconds: 45 },
 			{ display_name: 'Diana', time_taken_seconds: 51 },
 			{ display_name: 'Bob', time_taken_seconds: 62 },
+			{ display_name: 'looooooongusername', time_taken_seconds: 101 },
 		],
 		completed_players: ['Alice', 'Bob', 'Charlie', 'Diana'],
 	},

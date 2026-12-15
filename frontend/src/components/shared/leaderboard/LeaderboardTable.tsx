@@ -1,13 +1,23 @@
-import type { ReactNode } from 'react';
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
 	leaderboardTable,
 	leaderboardTitle,
 	leaderboardHeaderCell,
 	leaderboardCell,
 	leaderboardContainer,
+	leaderboardContainerCompact,
+	leaderboardScroll,
+	leaderboardCompact,
+	dayColumn,
+	frozenIndicator,
+	frozenName,
+	frozenAvg,
+	frozenTotal,
+	frozenColGroupEdge,
 	titleVariantByLeaderboardVariant,
 	type LeaderboardVariant,
 } from './leaderboard.css';
+import OverflowMarquee from '../overflowMarquee/OverflowMarquee';
 
 interface LeaderboardPlayer {
 	display_name: string;
@@ -44,54 +54,116 @@ function LeaderboardTable<T extends LeaderboardPlayer>({
 	renderDayHeader,
 	renderDays,
 }: LeaderboardTableProps<T>) {
+	const orderedDates = dates ? [...dates].reverse() : undefined;
+	const hasDays = !!dates?.length;
+	const scrollRef = useRef<HTMLDivElement>(null);
+	const [isOverflowing, setIsOverflowing] = useState(false);
+
+	useEffect(() => {
+		const el = scrollRef.current;
+		if (!el) return;
+		const check = () => setIsOverflowing(el.scrollWidth > el.clientWidth);
+		check();
+		const observer = new ResizeObserver(check);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [dates, players]);
+
+	const edge = isOverflowing ? frozenColGroupEdge : '';
+
 	return (
-		<div className={leaderboardContainer}>
+		<div
+			className={[leaderboardContainer, hasDays ? '' : leaderboardContainerCompact]
+				.filter(Boolean)
+				.join(' ')}
+		>
 			{title && (
 				<h3 className={leaderboardTitle[titleVariantByLeaderboardVariant[variant]]}>{title}</h3>
 			)}
-			<table className={leaderboardTable[variant]}>
-				<thead>
-					<tr>
-						<th
-							className={[leaderboardHeaderCell, winIndicatorColumnClassName].join(' ')}
-							aria-label='win descriptors'
-						/>
-						<th className={leaderboardHeaderCell}>Player</th>
-						<th className={leaderboardHeaderCell}>Avg</th>
-						{renderTotal && <th className={leaderboardHeaderCell}>Total</th>}
-						{dates?.map((date) => (
+			<div
+				className={leaderboardScroll}
+				ref={scrollRef}
+			>
+				<table
+					className={[leaderboardTable[variant], hasDays ? '' : leaderboardCompact]
+						.filter(Boolean)
+						.join(' ')}
+				>
+					<thead>
+						<tr>
 							<th
-								key={date}
-								className={leaderboardHeaderCell}
+								className={[
+									leaderboardHeaderCell,
+									winIndicatorColumnClassName,
+									frozenIndicator,
+								].join(' ')}
+								aria-label='win descriptors'
+							/>
+							<th className={[leaderboardHeaderCell, frozenName].join(' ')}>Player</th>
+							<th
+								className={[leaderboardHeaderCell, frozenAvg, renderTotal ? '' : edge]
+									.filter(Boolean)
+									.join(' ')}
 							>
-								{renderDayHeader?.(date)}
+								Avg
 							</th>
-						))}
-					</tr>
-				</thead>
-				<tbody>
-					{players.map((player) => {
-						const rowClass =
-							[rowClassName, isWinning(player) ? winningRowClassName : '']
-								.filter(Boolean)
-								.join(' ') || undefined;
-						return (
-							<tr
-								key={player.display_name}
-								className={rowClass}
-							>
-								<td className={[leaderboardCell, winIndicatorColumnClassName].join(' ')}>
-									{renderWinIndicator(player)}
-								</td>
-								<td className={leaderboardCell}>{player.display_name}</td>
-								<td className={leaderboardCell}>{renderAvg(player)}</td>
-								{renderTotal && <td className={leaderboardCell}>{renderTotal(player)}</td>}
-								{renderDays?.(player)}
-							</tr>
-						);
-					})}
-				</tbody>
-			</table>
+							{renderTotal && (
+								<th
+									className={[leaderboardHeaderCell, frozenTotal, edge].filter(Boolean).join(' ')}
+								>
+									Total
+								</th>
+							)}
+							{orderedDates?.map((date) => (
+								<th
+									key={date}
+									className={[leaderboardHeaderCell, dayColumn].join(' ')}
+								>
+									{renderDayHeader?.(date)}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{players.map((player) => {
+							const rowClass =
+								[rowClassName, isWinning(player) ? winningRowClassName : '']
+									.filter(Boolean)
+									.join(' ') || undefined;
+							return (
+								<tr
+									key={player.display_name}
+									className={rowClass}
+								>
+									<td
+										className={[leaderboardCell, winIndicatorColumnClassName, frozenIndicator].join(
+											' '
+										)}
+									>
+										{renderWinIndicator(player)}
+									</td>
+									<td className={[leaderboardCell, frozenName].join(' ')}>
+										<OverflowMarquee>{player.display_name}</OverflowMarquee>
+									</td>
+									<td
+										className={[leaderboardCell, frozenAvg, renderTotal ? '' : edge]
+											.filter(Boolean)
+											.join(' ')}
+									>
+										{renderAvg(player)}
+									</td>
+									{renderTotal && (
+										<td className={[leaderboardCell, frozenTotal, edge].filter(Boolean).join(' ')}>
+											{renderTotal(player)}
+										</td>
+									)}
+									{Children.toArray(renderDays?.(player)).reverse()}
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+			</div>
 		</div>
 	);
 }

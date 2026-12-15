@@ -2,6 +2,7 @@ import type { AnnotatedMiniPlayerResult, MiniPlayerResult } from 'types/miniResu
 import { miniDayTable, resultRow, winIndicatorColumn } from './minidayresultstable.css';
 import WinIndicators from 'components/shared/winIndicators/WinIndicators';
 import { formatTime } from 'utils/dateTimeUtils';
+import OverflowMarquee from 'components/shared/overflowMarquee/OverflowMarquee';
 
 interface MiniResultsGridProps {
 	results: AnnotatedMiniPlayerResult[] | MiniPlayerResult[];
@@ -45,7 +46,9 @@ const MiniResultsGrid = ({ results, day }: MiniResultsGridProps) => {
 									/>
 								)}
 							</td>
-							<td>{result.display_name}</td>
+							<td>
+								<OverflowMarquee>{result.display_name}</OverflowMarquee>
+							</td>
 							<td>{formatTime(result.time_taken_seconds)}</td>
 						</tr>
 					);

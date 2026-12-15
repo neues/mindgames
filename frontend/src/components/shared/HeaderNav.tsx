@@ -3,7 +3,6 @@ import ThemeToggle from './ThemeToggle';
 import { headerNav, headerNavInner, side, navLeft, navRight, navButton } from './headernav.css.ts';
 
 const HeaderNav = () => {
-	'use no memo'; // https://github.com/TanStack/router/issues/4499
 	const matchRoute = useMatchRoute();
 	const EXTERNAL_AUTH_USER_SETTINGS_URL = import.meta.env.VITE_EXTERNAL_AUTH_USER_SETTINGS_URL as
 		| string

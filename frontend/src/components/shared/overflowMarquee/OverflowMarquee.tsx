@@ -1,48 +1,62 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { assignInlineVars } from '@vanilla-extract/dynamic';
 import {
-	marqueeContainer,
 	marqueeContents,
+	marqueeContainer,
 	marqueeTrack,
-	marqueeDistance,
-	marqueeDuration,
+	marqueeText,
 	marqueeGap,
 } from './overflowmarquee.css';
 
 interface OverflowMarqueeProps {
 	children: ReactNode;
 	className?: string;
-	speed?: number;
 	gap?: number;
 }
 
-const OverflowMarquee = ({ children, className, speed = 20, gap = 24 }: OverflowMarqueeProps) => {
+/**
+ * scrolls text that overflows its container, renders bare text when it fits
+ *
+ * Marquee effect is 100% CSS: container-query units (`100cqw`) gate and distance
+ * the scroll, a `::before` sizer reserves width, and a `::after` duplicate creates the loop
+ *
+ * `useEffect` measures the text width against the parent's available width
+ * (re-measuring via ResizeObserver) to decide when to apply the marquee
+ * If text fits, children render as-is with no extra DOM. otherwise, marquee wrappers mount
+ *
+ * Props: `children` (text), `className`, `speed` (px/s), `gap` (px between end & beginning of text)
+ * Respects `prefers-reduced-motion`.
+ */
+const OverflowMarquee = ({ children, className, gap = 12 }: OverflowMarqueeProps) => {
 	const parentRef = useRef<HTMLElement | null>(null);
-	const contentRef = useRef<HTMLSpanElement>(null);
-	const [metrics, setMetrics] = useState<{ overflowing: boolean; distance: number } | null>(null);
+	const [over, setOver] = useState<boolean | null>(null);
 
-	const measured = metrics !== null;
-	const overflowing = metrics?.overflowing ?? false;
-	const distance = metrics?.distance ?? 0;
+	const captureParent = (node: HTMLElement | null) => {
+		if (node?.parentElement) parentRef.current = node.parentElement;
+	};
 
 	useEffect(() => {
 		const parent = parentRef.current;
-		if (!parent) return;
+		if (!parent || typeof children !== 'string') return;
+		const ctx = document.createElement('canvas').getContext('2d');
 		const measure = () => {
-			const textWidth = contentRef.current ? contentRef.current.scrollWidth : parent.scrollWidth;
-			setMetrics({ overflowing: textWidth > parent.clientWidth, distance: textWidth + gap });
+			if (!ctx) return;
+			const cs = getComputedStyle(parent);
+			ctx.font = cs.font;
+			// measureText allows measurement without bounding dom node
+			// will break if letter-spacing, text-transform, font-feature-settings introduced
+			const width = ctx.measureText(children).width;
+			const available =
+				parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+			setOver((prev) => (prev === null ? width > available : width > available - (prev ? 1 : 0)));
 		};
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(parent);
 		return () => observer.disconnect();
-	}, [children, gap, measured, overflowing]);
+	}, [children]);
 
-	const captureParent = (node: HTMLSpanElement | null) => {
-		if (node?.parentElement) parentRef.current = node.parentElement;
-	};
-
-	if (!measured) {
+	if (over === null) {
 		return (
 			<span
 				ref={captureParent}
@@ -53,27 +67,22 @@ const OverflowMarquee = ({ children, className, speed = 20, gap = 24 }: Overflow
 		);
 	}
 
-	if (!overflowing) {
-		return <>{children}</>;
-	}
+	if (!over) return <>{children}</>;
 
 	return (
-		<span
+		<div
 			ref={captureParent}
 			className={[marqueeContainer, className].filter(Boolean).join(' ')}
+			data-text={children}
 		>
-			<span
+			<div
 				className={marqueeTrack}
-				style={assignInlineVars({
-					[marqueeDistance]: `-${distance}px`,
-					[marqueeDuration]: `${distance / speed / 0.8}s`,
-					[marqueeGap]: `${gap}px`,
-				})}
+				data-text={children}
+				style={assignInlineVars({ [marqueeGap]: `${gap}px` })}
 			>
-				<span ref={contentRef}>{children}</span>
-				<span aria-hidden='true'>{children}</span>
-			</span>
-		</span>
+				<span className={marqueeText}>{children}</span>
+			</div>
+		</div>
 	);
 };
 

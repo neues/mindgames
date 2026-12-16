@@ -168,9 +168,9 @@ export const resultsGridHeader = style({
 });
 
 export const resultsGridName = style({
+	width: '100%',
+	textAlign: 'left',
 	maxWidth: '60px',
-	overflow: 'hidden',
-	textOverflow: 'ellipsis',
 	fontSize: '0.7rem',
 });
 

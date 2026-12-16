@@ -15,25 +15,7 @@ const Box = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe('OverflowMarquee', () => {
-	test('renders short text', async () => {
-		const view = await render(
-			<Box>
-				<OverflowMarquee>{SHORT}</OverflowMarquee>
-			</Box>
-		);
-		await expect.element(view.getByText(SHORT)).toBeVisible();
-	});
-
-	test('renders long text', async () => {
-		const view = await render(
-			<Box>
-				<OverflowMarquee>{LONG}</OverflowMarquee>
-			</Box>
-		);
-		await expect.element(view.getByText(LONG)).toBeVisible();
-	});
-
-	test('short text adds no extra DOM', async () => {
+	test('renders short text with no extra DOM', async () => {
 		const view = await render(
 			<Box>
 				<OverflowMarquee>{SHORT}</OverflowMarquee>
@@ -43,7 +25,7 @@ describe('OverflowMarquee', () => {
 		await expect.poll(() => view.getByTestId('box').element().children.length).toBe(0);
 	});
 
-	test('long text mounts the marquee DOM', async () => {
+	test('renders long text with marquee DOM', async () => {
 		const view = await render(
 			<Box>
 				<OverflowMarquee>{LONG}</OverflowMarquee>

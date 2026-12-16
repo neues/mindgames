@@ -16,6 +16,7 @@ export const marqueeContainer = style({
 	width: '100%',
 	overflow: 'hidden',
 	whiteSpace: 'nowrap',
+	paddingLeft: '1px',
 	maskImage:
 		'linear-gradient(to right, transparent, black 1px, black calc(100% - 6px), transparent)',
 	WebkitMaskImage:

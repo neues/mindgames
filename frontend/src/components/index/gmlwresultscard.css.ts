@@ -56,6 +56,7 @@ export const resultsList = style({
 });
 
 export const resultsHorizontalFlow = style({
+	padding: '28px 8px 12px 8px',
 	'@media': {
 		'(max-width: 768px)': {
 			position: 'relative',

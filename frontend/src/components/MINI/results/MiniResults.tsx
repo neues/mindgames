@@ -2,7 +2,6 @@ import { getRouteApi } from '@tanstack/react-router';
 import { useLocale } from 'hooks/useLocale';
 import MINIDailyResults from './MINIDailyResults';
 import MiniWeekLeaderboard from './MiniWeekLeaderboard';
-import { miniResultsPage } from './MINIResults.css';
 
 const routeApi = getRouteApi('/mini/results');
 
@@ -23,7 +22,7 @@ const MiniResults = () => {
 		: null;
 
 	return (
-		<div className={miniResultsPage}>
+		<>
 			<MINIDailyResults
 				todayResults={todayResults}
 				yesterdayResults={yesterdayResults}
@@ -46,7 +45,7 @@ const MiniResults = () => {
 					)}
 				</>
 			)}
-		</div>
+		</>
 	);
 };
 

@@ -15,12 +15,10 @@ export const mainLayout = style({
 	justifyContent: 'space-between',
 });
 
-// export const title = style({
-// 	color: 'blue',
-// });
-
 export const content = style({
 	flexGrow: '1',
+	maxWidth: '1280px',
+	margin: '0 6px',
 });
 
 export const titleCell = style({

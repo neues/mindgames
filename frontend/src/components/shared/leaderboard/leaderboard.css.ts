@@ -7,9 +7,7 @@ export const leaderboardContainer = style({
 	boxShadow: vars.mindgames.shadow.boxShadowMedium,
 	borderRadius: '8px',
 	margin: '32px auto',
-	width: 'calc(100% - 16px)',
 	maxWidth: '720px',
-	// border: `1px solid ${vars.mindgames.color.surface}`,
 });
 
 export const leaderboardScroll = style({

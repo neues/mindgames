@@ -51,8 +51,6 @@ const fadeEnd = keyframes({
 export const resultsList = style({
 	display: 'flex',
 	justifyContent: 'space-around',
-	padding: '28px 8px 12px 8px',
-
 	gap: '22px 8px',
 	flexWrap: 'wrap',
 });

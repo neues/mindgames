@@ -46,7 +46,6 @@ globalStyle(`${miniDayTableBase} th`, {
 globalStyle(`${miniDayTableBase} td`, {
 	maxWidth: '200px',
 	overflow: 'hidden',
-	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
 });
 

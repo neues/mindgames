@@ -26,7 +26,7 @@ export const leaderboardTableBase = style({
 	borderSpacing: '0px',
 	tableLayout: 'fixed',
 	width: '100%',
-	minWidth: 'max-content',
+	// minWidth: 'max-content',
 	maxWidth: '720px',
 	whiteSpace: 'nowrap',
 	fontSize: '0.85rem',

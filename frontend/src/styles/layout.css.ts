@@ -17,7 +17,6 @@ export const mainLayout = style({
 
 export const content = style({
 	flexGrow: '1',
-	maxWidth: '1280px',
 	margin: '0 6px',
 });
 

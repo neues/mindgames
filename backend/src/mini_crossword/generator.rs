@@ -33,7 +33,7 @@ impl GridTemplate {
 // 22 4-letter words
 // 40 5-letter words (8 too many)
 // 8 7-letter words
-// #[rustfmt::skip]
+#[rustfmt::skip]
 pub fn get_templates() -> Vec<GridTemplate> {
     vec![
         // Template 1: Diagonal Corners (0x3, 4x4, 6x5)
@@ -66,18 +66,30 @@ pub fn get_templates() -> Vec<GridTemplate> {
             name: "big_bottom_2",
             layout: &["XOOOO", "OOOOO", "OOOOO", "OOOOX", "OOOXX"],
         },
-        // Template 7: Seven Cross (2x7, 8x5)
+        // Template 7: Cross (1x7, 5x5, 2x4, 1x3)
         GridTemplate {
-            name: "seven_cross",
+            name: "cross",
             layout: &[
-                "XXXOXXX", "XOOOOOX", "XOOOOOX", "OOOOOOO", "XOOOOOX", "XOOOOOX", "XXXOXXX",
+                "XXOXXX",
+				"OOOOXX",
+				"XOOOOO",
+				"OOOOOX",
+				"XOOOOO",
+				"OOOOXX",
+				"XXXOXX",
             ],
         },
-        // Template 8: Seven Grid (2x7, 8x5)
+        // Template 8: twin grid (1x7, 1x6, 4x5, 3x4, 1x3)
         GridTemplate {
-            name: "seven_grid",
+            name: "twin_grid",
             layout: &[
-                "XOXOXOX", "OOOOOOO", "XOXOXOX", "OOOOOOO", "XOXOXOX", "OOOOOOO", "XOXOXOX",
+                "OOOXXXX",
+				"OOOOXXX",
+				"OOOOOXX",
+				"OOOOOOO",
+				"XXOOOOO",
+				"XXXOOOO",
+				"XXXOOOO",
             ],
         },
     ]

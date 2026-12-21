@@ -26,8 +26,8 @@
 		"react-dom": "19.3.1"
 	},
 	"devDependencies": {
-		"@babel/core": "8.1.8",
-		"@playwright/test": "1.66.0",
+		"@babel/core": "8.1.9",
+		"@playwright/test": "1.66.1",
 		"@rolldown/plugin-babel": "0.3.2",
 		"@tanstack/router-plugin": "1.170.1",
 		"@types/babel__core": "7.20.5",
@@ -45,11 +45,11 @@
 		"nitro": "v3.0.261103-rc",
 		"oxfmt": "0.83.0",
 		"oxlint": "1.98.0",
-		"oxlint-tsgolint": "7.0.2009",
+		"oxlint-tsgolint": "7.1.2000",
 		"postcss-styled-syntax": "0.7.4",
 		"stylelint": "18.2.0",
 		"stylelint-config-standard": "41.1.0",
-		"typescript": "7.0.2",
+		"typescript": "7.1.2",
 		"vite": "8.4.4",
 		"vitest": "5.1.2",
 		"vitest-browser-react": "2.3.0"

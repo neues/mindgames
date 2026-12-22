@@ -1,7 +1,7 @@
 /// Clue length bounds and the shared-spelling run length.
 const MIN_LEN: usize = 3;
 const MAX_LEN: usize = 100;
-const SHARED_RUN: usize = 5;
+const SHARED_RUN: usize = 4;
 
 /// Clue length floor.
 fn long_enough(text: &str) -> bool {
@@ -60,24 +60,11 @@ fn longest_common_substring_length(a: &str, b: &str) -> usize {
     max_len
 }
 
-/// True when a synonym contains the answer or is a near-spelling of it.
-/// `max_similarity` defaults to 0.59 when `None`.
-fn reveals_word(synonym: &str, word: &str, max_similarity: Option<f64>) -> bool {
+/// True when a synonym contains the answer or is within `max_edits` edits of it.
+fn reveals_word(synonym: &str, word: &str, max_edits: usize) -> bool {
     let s = synonym.to_lowercase();
     let w = word.to_lowercase();
-    s.contains(&w) || similarity(&s, &w) >= max_similarity.unwrap_or(0.59)
-}
-
-/// Normalised similarity in 0..1, scaled by the longer string.
-fn similarity(a: &str, b: &str) -> f64 {
-    let longest = a.chars().count().max(b.chars().count());
-    if longest == 0 {
-        return 1.0;
-    }
-    match (u32::try_from(levenshtein(a, b)), u32::try_from(longest)) {
-        (Ok(distance), Ok(longest)) => 1.0 - f64::from(distance) / f64::from(longest),
-        _ => 0.0,
-    }
+    s.contains(&w) || levenshtein(&s, &w) <= max_edits
 }
 
 /// Edit distance between two strings.
@@ -97,6 +84,24 @@ fn levenshtein(a: &str, b: &str) -> usize {
     prev[b.len()]
 }
 
+/// Synset members safe to show: markers stripped, underscore forms discarded,
+/// and anything revealing the answer removed.
+pub(crate) fn prune_synonyms(word: &str, synonyms: &[String]) -> Vec<String> {
+    let word_lower = word.to_lowercase();
+    let max_edits = if word_lower.chars().count() <= 3 {
+        2
+    } else {
+        3
+    };
+    synonyms
+        .iter()
+        .map(|s| strip_marker(s))
+        .filter(|s| !s.contains('_'))
+        .filter(|s| !reveals_word(s, &word_lower, max_edits))
+        .filter(|s| no_long_shared_substring(&s.to_lowercase(), &word_lower))
+        .collect()
+}
+
 /// Drops a trailing `WordNet` adjective marker such as `sundry(a)`.
 fn strip_marker(s: &str) -> String {
     match s.find('(') {
@@ -105,27 +110,15 @@ fn strip_marker(s: &str) -> String {
     }
 }
 
-/// Synset members safe to show: markers stripped, underscore forms discarded,
-/// and anything revealing the answer removed.
-pub(crate) fn prune_synonyms(word: &str, synonyms: &[String]) -> Vec<String> {
-    let word_lower = word.to_lowercase();
-    synonyms
-        .iter()
-        .map(|s| strip_marker(s))
-        .filter(|s| !s.contains('_'))
-        .filter(|s| !reveals_word(s, &word_lower, None))
-        .filter(|s| no_long_shared_substring(&s.to_lowercase(), &word_lower))
-        .collect()
-}
-
 /// Why a clue failed validation, carrying the offending detail where one exists.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Failure {
     TooShort,
     TooLong,
-    ContainsWord,
+    ContainsWord(Vec<String>),
     SynonymListing,
     SharedSubstring(Vec<String>),
+    NearSpelling(Vec<String>),
     NonLatin(Vec<char>),
 }
 
@@ -137,8 +130,10 @@ impl Failure {
                 "Write a full clue of at least {MIN_LEN} characters so that it can be guessed easily."
             ),
             Self::TooLong => "Be concise.".to_string(),
-            Self::ContainsWord => format!(
-                "DO NOT INCLUDE THE WORD {word} or any word containing it, including inflections."
+            Self::ContainsWord(tokens) => format!(
+                "DO NOT INCLUDE THE WORD {word} or any word containing it. \
+                 Do not use these words: {}.",
+                tokens.join(", ")
             ),
             Self::SynonymListing => {
                 "Write a clue, not a definition with a list of synonyms. Integrate synonyms into clue.".to_string()
@@ -146,8 +141,12 @@ impl Failure {
             Self::SharedSubstring(tokens) => {
                 format!("Do not use these words: {}.", tokens.join(", "))
             }
+            Self::NearSpelling(tokens) => format!(
+                "These words are too close in spelling to {word}. Do not use them: {}.",
+                tokens.join(", ")
+            ),
             Self::NonLatin(chars) => format!(
-                "Use only plain English letters and punctuation. Remove these characters: {}",
+                "Use only plain English letters and punctuation. Do not include these characters: {}",
                 chars.iter().collect::<String>()
             ),
         }
@@ -166,6 +165,45 @@ fn shared_substring_tokens(hint_lower: &str, word_lower: &str) -> Vec<String> {
     tokens
 }
 
+/// Clue tokens containing the answer word.
+fn containing_tokens(hint_lower: &str, word_lower: &str) -> Vec<String> {
+    let mut tokens: Vec<String> = hint_lower
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|t| !t.is_empty() && t.contains(word_lower))
+        .map(ToString::to_string)
+        .collect();
+    tokens.sort();
+    tokens.dedup();
+    tokens
+}
+
+/// Edit-distance bound for clue tokens: 1 for answers of 3 or 4 letters, 2 otherwise.
+fn max_token_edits(word_lower: &str) -> usize {
+    if word_lower.chars().count() <= 4 {
+        1
+    } else {
+        2
+    }
+}
+
+/// Clue tokens within the edit-distance bound of the answer.
+fn near_spelling_tokens(hint_lower: &str, word_lower: &str) -> Vec<String> {
+    let bound = max_token_edits(word_lower);
+    let mut tokens: Vec<String> = hint_lower
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|t| !t.is_empty() && levenshtein(t, word_lower) <= bound)
+        .map(ToString::to_string)
+        .collect();
+    tokens.sort();
+    tokens.dedup();
+    tokens
+}
+
+/// True when no clue token is within the edit-distance bound of the answer.
+fn no_near_spelling(text_lower: &str, word_lower: &str) -> bool {
+    near_spelling_tokens(text_lower, word_lower).is_empty()
+}
+
 /// First failing check, in the same order as the clue validator.
 pub(crate) fn validation_failure(hint: &str, word: &str) -> Option<Failure> {
     let hint_lower = hint.to_lowercase();
@@ -178,13 +216,22 @@ pub(crate) fn validation_failure(hint: &str, word: &str) -> Option<Failure> {
         return Some(Failure::TooLong);
     }
     if !omits_word(&hint_lower, &word_lower) {
-        return Some(Failure::ContainsWord);
+        return Some(Failure::ContainsWord(containing_tokens(
+            &hint_lower,
+            &word_lower,
+        )));
     }
     if !omits_synonym_marker(&hint_lower) {
         return Some(Failure::SynonymListing);
     }
     if !no_long_shared_substring(&hint_lower, &word_lower) {
         return Some(Failure::SharedSubstring(shared_substring_tokens(
+            &hint_lower,
+            &word_lower,
+        )));
+    }
+    if !no_near_spelling(&hint_lower, &word_lower) {
+        return Some(Failure::NearSpelling(near_spelling_tokens(
             &hint_lower,
             &word_lower,
         )));

@@ -53,7 +53,7 @@ dev: db-migrate db-seed
     @echo "=========================================="
 
 dev-backend *args:
-    @cd backend && cargo run {{ args }}
+    @just llm::start && cd backend && cargo run {{ args }}
 
 dev-frontend:
     @cd frontend && pnpm dev

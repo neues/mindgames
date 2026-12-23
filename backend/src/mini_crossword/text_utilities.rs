@@ -2,6 +2,8 @@
 const MIN_LEN: usize = 3;
 const MAX_LEN: usize = 100;
 const SHARED_RUN: usize = 4;
+/// longer suffixes to strip from clue tokens before the edit-distance check
+const CLUE_SUFFIXES: [&str; 2] = ["ing", "ful"];
 
 /// Clue length floor.
 fn long_enough(text: &str) -> bool {
@@ -186,12 +188,26 @@ fn max_token_edits(word_lower: &str) -> usize {
     }
 }
 
-/// Clue tokens within the edit-distance bound of the answer.
+/// Token with a trailing suffix removed, when the stem is 3+ characters.
+fn stem(token: &str) -> Option<&str> {
+    CLUE_SUFFIXES.iter().find_map(|s| {
+        let bare = token.strip_suffix(s)?;
+        (bare.chars().count() >= 3).then_some(bare)
+    })
+}
+
+/// True when the token or its stem is within `bound` edits of the answer.
+fn near_spelling(token: &str, word_lower: &str, bound: usize) -> bool {
+    levenshtein(token, word_lower) <= bound
+        || stem(token).is_some_and(|s| levenshtein(s, word_lower) <= bound)
+}
+
+/// Clue tokens within the edit-distance bound of the answer, whole or stemmed.
 fn near_spelling_tokens(hint_lower: &str, word_lower: &str) -> Vec<String> {
     let bound = max_token_edits(word_lower);
     let mut tokens: Vec<String> = hint_lower
         .split(|c: char| !c.is_alphabetic())
-        .filter(|t| !t.is_empty() && levenshtein(t, word_lower) <= bound)
+        .filter(|t| !t.is_empty() && near_spelling(t, word_lower, bound))
         .map(ToString::to_string)
         .collect();
     tokens.sort();
@@ -244,4 +260,159 @@ pub(crate) fn validation_failure(hint: &str, word: &str) -> Option<Failure> {
         return Some(Failure::NonLatin(foreign));
     }
     None
+}
+
+#[cfg(test)]
+mod failure_instruction_tests {
+    use super::*;
+
+    fn owned(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| (*s).to_string()).collect()
+    }
+
+    fn payload(failure: &Failure) -> Vec<String> {
+        match failure {
+            Failure::ContainsWord(tokens)
+            | Failure::SharedSubstring(tokens)
+            | Failure::NearSpelling(tokens) => tokens.clone(),
+            Failure::NonLatin(chars) => chars.iter().map(ToString::to_string).collect(),
+            Failure::TooShort | Failure::TooLong | Failure::SynonymListing => Vec::new(),
+        }
+    }
+
+    #[test]
+    fn contains_word_instruction_carries_word_and_all_tokens() {
+        let tokens = owned(&["alpha", "beta", "gamma"]);
+        let text = Failure::ContainsWord(tokens.clone()).instruction("bake");
+        assert!(text.contains("bake"), "{text}");
+        assert!(text.contains(&tokens.join(", ")), "{text}");
+        for token in &tokens {
+            assert!(text.contains(token.as_str()), "{token} missing from {text}");
+        }
+    }
+
+    #[test]
+    fn shared_substring_instruction_carries_all_tokens() {
+        let tokens = owned(&["alpha", "beta", "gamma"]);
+        let text = Failure::SharedSubstring(tokens.clone()).instruction("bake");
+        assert!(text.contains(&tokens.join(", ")), "{text}");
+        for token in &tokens {
+            assert!(text.contains(token.as_str()), "{token} missing from {text}");
+        }
+    }
+
+    #[test]
+    fn near_spelling_instruction_carries_word_and_all_tokens() {
+        let tokens = owned(&["alpha", "beta", "gamma"]);
+        let text = Failure::NearSpelling(tokens.clone()).instruction("bake");
+        assert!(text.contains("bake"), "{text}");
+        assert!(text.contains(&tokens.join(", ")), "{text}");
+        for token in &tokens {
+            assert!(text.contains(token.as_str()), "{token} missing from {text}");
+        }
+    }
+
+    #[test]
+    fn non_latin_instruction_carries_every_character() {
+        let chars = vec!['Ω', 'Ψ', 'Ж'];
+        let text = Failure::NonLatin(chars.clone()).instruction("bake");
+        for c in &chars {
+            assert!(text.contains(*c), "{c} missing from {text}");
+        }
+    }
+
+    #[test]
+    fn too_short_instruction_states_the_length_floor() {
+        let text = Failure::TooShort.instruction("bake");
+        assert!(text.contains(&MIN_LEN.to_string()), "{text}");
+    }
+
+    #[test]
+    fn payload_free_variants_still_produce_instructions() {
+        assert_ne!(Failure::TooLong.instruction("bake"), "");
+        assert_ne!(Failure::SynonymListing.instruction("bake"), "");
+    }
+
+    #[test]
+    fn stem_requires_three_characters() {
+        assert_eq!(stem("baking"), Some("bak"));
+        assert_eq!(stem("truthful"), Some("truth"));
+        assert_eq!(stem("wing"), None);
+        assert_eq!(stem("ing"), None);
+        assert_eq!(stem("bake"), None);
+    }
+
+    #[test]
+    fn validation_failure_payloads_reach_their_instructions() {
+        let cases: Vec<(&str, String, Failure)> = vec![
+            ("anime", "ab".to_string(), Failure::TooShort),
+            ("anime", "a".repeat(MAX_LEN + 1), Failure::TooLong),
+            (
+                "weigh",
+                "To weigh something is to determine its weight".to_string(),
+                Failure::ContainsWord(owned(&["weigh", "weight"])),
+            ),
+            (
+                "feat",
+                "a notable achievement; synonym: effort".to_string(),
+                Failure::SynonymListing,
+            ),
+            (
+                "newsy",
+                "A newspaper full of news".to_string(),
+                Failure::SharedSubstring(owned(&["news", "newspaper"])),
+            ),
+            (
+                "anime",
+                "A Japanese animated series or movie".to_string(),
+                Failure::SharedSubstring(owned(&["animated"])),
+            ),
+            (
+                "bake",
+                "to prepare food by baking".to_string(),
+                Failure::NearSpelling(owned(&["baking"])),
+            ),
+            (
+                "truly",
+                "truthful".to_string(),
+                Failure::NearSpelling(owned(&["truthful"])),
+            ),
+            (
+                "toed",
+                "having a toe or toes of a specified kind".to_string(),
+                Failure::NearSpelling(owned(&["toe", "toes"])),
+            ),
+            (
+                "bake",
+                "cook food ΩΨ until done".to_string(),
+                Failure::NonLatin(vec!['Ω', 'Ψ']),
+            ),
+        ];
+
+        for (word, hint, expected) in cases {
+            let failure = validation_failure(&hint, word)
+                .unwrap_or_else(|| panic!("expected a failure for {word:?} / {hint:?}"));
+            assert_eq!(failure, expected, "{word:?} / {hint:?}");
+
+            let items = payload(&failure);
+            let text = failure.instruction(word);
+            if matches!(
+                failure,
+                Failure::ContainsWord(_)
+                    | Failure::SharedSubstring(_)
+                    | Failure::NearSpelling(_)
+                    | Failure::NonLatin(_)
+            ) {
+                assert!(!items.is_empty(), "empty payload for {failure:?}");
+            }
+            for item in &items {
+                assert!(text.contains(item.as_str()), "{item} missing from {text}");
+            }
+        }
+    }
+
+    #[test]
+    fn clean_clue_has_no_failure() {
+        assert_eq!(validation_failure("heat bread in an oven", "bake"), None);
+    }
 }

@@ -9,7 +9,7 @@ use std::env;
 use std::time::Duration;
 
 const INTERESTING_WORDS: [&str; 9] = [
-    "poser", "anime", "unbar", "undue", "weigh", "emir", "farm", "rant", "user",
+    "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user",
 ];
 const RANDOM_WORDS: i32 = 16;
 const MIN_POPULARITY: i32 = 45;

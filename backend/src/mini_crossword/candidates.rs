@@ -2,7 +2,7 @@ use crate::mini_crossword::llm::query_llm;
 use crate::mini_crossword::text_utilities::{prune_synonyms, validation_failure};
 use regex::Regex;
 use std::sync::OnceLock;
-const MAX_RETRIES: usize = 2;
+const RETRY_TEMPERATURES: [f32; 2] = [0.8, 0.9];
 
 #[derive(Debug, Clone)]
 pub struct Candidate {
@@ -227,14 +227,16 @@ pub async fn collect_candidates(
                 let mut corrections: Vec<String> = Vec::new();
                 let mut failure = validation_failure(&clean, word);
 
-                for _ in 0..MAX_RETRIES {
+                for &temperature in &RETRY_TEMPERATURES {
                     let Some(f) = failure.as_ref() else { break };
                     let instruction = f.instruction(word);
                     if !corrections.contains(&instruction) {
                         corrections.push(instruction);
                     }
                     let retry_prompt = format!("{}\n\n{}", corrections.join("\n"), prompt.text);
-                    match query_llm(client, port, model_id, &retry_prompt, 40, 0.9, word).await {
+                    match query_llm(client, port, model_id, &retry_prompt, 40, temperature, word)
+                        .await
+                    {
                         Ok(retry_content) => {
                             let retry_clean = clean_hint(&retry_content);
                             attempt.raw = format!(

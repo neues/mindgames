@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 /// Accuracy at or above which the easiest clue is chosen; below it the most
 /// accurate clue is chosen instead.
-const ACCURACY_FLOOR: f64 = 0.55;
+const ACCURACY_FLOOR: f64 = 0.45;
 
 pub async fn generate_hints(guard: &LlmGuard, contexts: &[ClueContext]) -> HashMap<String, String> {
     let port = guard.port();

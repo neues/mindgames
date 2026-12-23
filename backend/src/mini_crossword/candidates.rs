@@ -134,7 +134,7 @@ fn prompt_clues(ctx: &ClueContext) -> [CluePrompt; 6] {
         CluePrompt {
             label: "clue-from-sense",
             text: format!(
-                "Generate a crossword clue for the provided word such that it could be used to guess the word. \
+                "Generate a crossword clue for the provided word so that the word can be easily guessed. \
                 The definition should should serve only as context to inform the correct meaning.\n\
                 Reply with ONLY the clue. Do not include the word itself or any word containing it, including inflections and related forms.\n\
                 {context}\
@@ -143,7 +143,7 @@ fn prompt_clues(ctx: &ClueContext) -> [CluePrompt; 6] {
             uses_definition: true,
         },
         CluePrompt {
-            label: "clue-simple",
+            label: "clue-simple", // strongest, do not change
             text: format!(
                 "Provide a crossword clue for this word. \
                 Include as much context as possible so that the word is easy to guess.\n\

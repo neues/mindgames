@@ -18,7 +18,7 @@ Mind Games is a free, libre, adless, open source selfhosted web alternative to N
 
 ### MINI
 
-Auto-generated 5x5 crossword with hints derived from human-scale LLM `Qwen3-1.7B-Q8_0.gguf`, and decision model `Laya-Q8_0.gguf`. Together, these models serve as the editor for the crossword. The models only have to run for a few minutes a day.
+Auto-generated small crossword with a variety of layouts and hints derived from human-scale LLM `Qwen3-1.7B-Q8_0.gguf`, and decision model `vllm-d3-edge-Q8_0.gguf`.
 
 ## Deployment
 

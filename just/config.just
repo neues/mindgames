@@ -26,9 +26,15 @@ model_path := home_directory() / ".local/share/llama-models"
 llm_model := "Qwen3-1.7B-Q8_0.gguf"
 llm_model_url := "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/main/" + llm_model
 
-# Decision model (Laya)
-decision_model := "Laya-Q8_0.gguf"
-decision_model_url := "https://huggingface.co/ggml-org/Laya-GGUF/resolve/main/" + decision_model
+# Decision model
+decision_model := "vllm-d3-edge-Q8_0.gguf"
+decision_model_url := "https://huggingface.co/ggml-org/vllm-d3-edge-GGUF/resolve/main/" + decision_model
+#decision_model := "d1-omni-600M-Q8_0.gguf"
+#decision_model_url := "https://huggingface.co/LiquidAI/d1-omni-600M-GGUF/resolve/main/" + decision_model
+#decision_model := "Julia-1-Q8_0.gguf"
+#decision_model_url := "https://huggingface.co/ggml-org/Julia-1-GGUF/resolve/main/" + decision_model
+#decision_model := "Laya-Q8_0.gguf"
+#decision_model_url := "https://huggingface.co/ggml-org/Laya-GGUF/resolve/main/" + decision_model
 
 # Derived model paths
 llm_model_path := model_path / llm_model

@@ -85,6 +85,7 @@ jobs:
             cd /opt/mindgames
             set -a; source .env; set +a
             export PATH="$HOME/.cargo/bin:$PATH"
+            just db::install-wordnet
             eval "$(just deploy::docker-env)"
             : "${WORDNET_DIR:?docker-env did not set WORDNET_DIR}"
             just llm::setup-docker
@@ -97,7 +98,11 @@ jobs:
                 -d $POSTGRES_DB \
                 < "$f"
             done
-            docker compose up -d
+            if docker compose up -d; then
+              sudo rm -f "$WORDNET_DIR/.oewn-refresh-needed"
+            else
+              exit 1
+            fi
             docker compose ps
             docker image prune -f
             docker builder prune --keep-storage 5GB -af

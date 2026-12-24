@@ -9,14 +9,6 @@ import 'just/config.just'
 default:
     @just --list
 
-# legacy alias so existing callers keep working; remove later
-deploy-ct:
-    @just deploy::ct
-
-deploy-docker:
-    @echo "Building and starting Docker Compose stack..."
-    @eval "$(just deploy::docker-env)" && docker compose -f deploy/docker-compose.yml up -d --build
-
 # --- Setup & Dependencies ---
 setup:
     @echo "Configuring git hooks and installing JS dependencies..."

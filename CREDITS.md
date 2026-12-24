@@ -8,7 +8,7 @@ Definitions, parts of speech and synset members come from Open English WordNet.
 
 Word commonness and proper-noun classification come from SCOWL.
 
-### Open English WordNet — 2025 edition
+### Open English WordNet — 2026 edition
 
 - Project: https://github.com/globalwordnet/english-wordnet
 - Source: https://en-word.net/
@@ -26,7 +26,7 @@ This software and database is being provided to you, the LICENSEE, by
 the Open English Wordnet team under the Creative Commons Attribution 4.0
 International License (CC-BY 4.0).
 
-Open English Wordnet 2025 Copyright 2025 by the Open English Wordnet team.
+Open English Wordnet 2026 Copyright 2026 by the Open English Wordnet team.
 
 Permission to use, copy, modify and distribute this software and
 database and its documentation for any purpose and without fee or

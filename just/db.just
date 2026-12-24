@@ -185,6 +185,7 @@ install-wordnet:
     $SUDO install -d "$DEST"
     $SUDO unzip -o -j "$TMP/oewn.zip" -d "$DEST"
     echo "{{ oewn_ref }}-{{ oewn_sha256 }}" | $SUDO tee "$STAMP" >/dev/null
+    $SUDO touch "$DEST/.oewn-refresh-needed"
     echo "[done] OEWN {{ oewn_ref }} installed at $DEST"
 
 # Install the SCOWL tier lists used for popularity and proper-noun classification

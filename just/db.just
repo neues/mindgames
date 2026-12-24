@@ -7,7 +7,7 @@ migrate dir=".":
     sqlx migrate run --source {{ dir }}/postgresql/migrations
 
 # Build and run the seed_words binary
-seed refresh="1" dir=".":
+seed refresh="0" dir=".":
     #!/usr/bin/env bash
     set -euo pipefail
     if [ "{{ refresh }}" = "1" ]; then

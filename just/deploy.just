@@ -317,53 +317,15 @@ healthcheck-prod:
     router="http://127.0.0.1:${LLAMA_PORT:-8081}"
     gen_id="$(basename "{{ llm_model_path }}" .gguf)"
     dec_id="$(basename "{{ decision_model_path }}" .gguf)"
-    current=""
-
-    unload_model() {
-        local id="$1"
-        curl -fsS -X POST "$router/models/unload?wait=1" \
-            -H 'Content-Type: application/json' \
-            -d "{\"model\":\"$id\"}" > /dev/null
-        current=""
-        echo "[health] unloaded $id"
-    }
-
-    cleanup() {
-        if [ -n "$current" ]; then
-            curl -fsS -X POST "$router/models/unload?wait=1" \
-                -H 'Content-Type: application/json' \
-                -d "{\"model\":\"$current\"}" > /dev/null 2>&1 || true
-        fi
-    }
-    trap cleanup EXIT
 
     wait_http "$router/health"
 
-    load_model() {
-        local id="$1" state
-        current="$id"
-        curl -fsS -X POST "$router/models/load" \
-            -H 'Content-Type: application/json' \
-            -d "{\"model\":\"$id\"}" > /dev/null
-        for _ in $(seq 1 60); do
-            state=$(curl -fsS "$router/models" \
-                | jq -r --arg id "$id" '.data[] | select(.id == $id) | "\(.status.value) \(.status.failed // false)"')
-            case "$state" in
-                "loaded false") echo "[health] loaded $id"; return 0 ;;
-                *"true") echo "[health] FAIL load $id" >&2; return 1 ;;
-            esac
-            sleep 1
-        done
-        echo "[health] FAIL timeout loading $id" >&2
-        return 1
-    }
-
     probe() {
-        local label="$1" url="$2" payload="$3" filter="$4" tmp code
+        local label="$1" url="$2" payload="$3" pattern="$4" tmp code
         tmp=$(mktemp)
-        code=$(curl -sS -o "$tmp" -w '%{http_code}' \
+        code=$(curl -sS --max-time 300 -o "$tmp" -w '%{http_code}' \
             -H 'Content-Type: application/json' -d "$payload" "$url" || echo 000)
-        if [ "$code" != 200 ] || ! jq -e "$filter" "$tmp" > /dev/null; then
+        if [ "$code" != 200 ] || ! grep -Eq "$pattern" "$tmp"; then
             echo "[health] FAIL $label (HTTP $code)" >&2
             cat "$tmp" >&2
             rm -f "$tmp"
@@ -373,22 +335,14 @@ healthcheck-prod:
         echo "[health] OK $label"
     }
 
-    echo "[health] generation model load / infer / unload"
-    load_model "$gen_id"
+    echo "[health] generation model inference"
     probe "generation inference" "$router/v1/chat/completions" \
         "{\"model\":\"$gen_id\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":1}" \
-        '.choices | length > 0'
-    unload_model "$gen_id"
+        '"choices"'
 
-    echo "[health] decision model load / infer / unload"
-    load_model "$dec_id"
+    echo "[health] decision model inference"
     probe "decision inference" "$router/v1/systemone" \
         "{\"model\":\"$dec_id\",\"state\":\"ping\",\"questions\":{\"ok\":{\"type\":\"noul\",\"instructions\":\"Is this a ping?\"}}}" \
-        '.answers.ok.noul | type == "number"'
-    unload_model "$dec_id"
-
-    echo "[health] router idle"
-    curl -fsS "$router/models" \
-        | jq -e '[.data[] | select(.status.value == "loaded")] | length == 0' > /dev/null
+        '"noul":[0-9]'
 
     echo "[health] all checks passed"

@@ -9,7 +9,12 @@ export SQLX_OFFLINE := "true"
 
 # Emit Docker Compose interpolation variables from config.just
 docker-env:
-    @echo "export WORDNET_DIR={{ wordnet_dir }}"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    echo "export WORDNET_DIR={{ wordnet_dir }}"
+    if [ -f "{{ wordnet_dir }}/.oewn-refresh-needed" ]; then
+        echo "export WORDNET_REFRESH=1"
+    fi
 
 # Full deploy
 ct: provision toolchain js-deps setup-and-build db-init env db-setup units nginx restart verify
@@ -111,7 +116,12 @@ db-setup refresh="0" instance="staging":
     just db::install-wordnet
     just db::install-scowl
     just db::migrate "$DIR"
-    just db::seed {{ refresh }} "$DIR"
+    refresh="{{ refresh }}"
+    if [ -f "{{ wordnet_dir }}/.oewn-refresh-needed" ]; then
+        refresh=1
+    fi
+    just db::seed "$refresh" "$DIR"
+    sudo rm -f "{{ wordnet_dir }}/.oewn-refresh-needed"
     ENVIRONMENT_VAL=$(grep -s '^ENVIRONMENT=' .env | cut -d= -f2- || echo "")
     if [ "$ENVIRONMENT_VAL" = "staging" ] || [ "$ENVIRONMENT_VAL" = "development" ]; then
         just db::dev-user "$DB_NAME" || true

@@ -2,6 +2,7 @@ use crate::mini_crossword::llm::query_llm;
 use crate::mini_crossword::text_utilities::{prune_synonyms, validation_failure};
 use regex::Regex;
 use std::sync::OnceLock;
+const RETRY_TEMPERATURES: [f32; 2] = [0.8, 0.9];
 
 #[derive(Debug, Clone)]
 pub struct Candidate {
@@ -133,7 +134,7 @@ fn prompt_clues(ctx: &ClueContext) -> [CluePrompt; 6] {
         CluePrompt {
             label: "clue-from-sense",
             text: format!(
-                "Generate a crossword clue for the provided word such that it could be used to guess the word. \
+                "Generate a crossword clue for the provided word so that the word can be easily guessed. \
                 The definition should should serve only as context to inform the correct meaning.\n\
                 Reply with ONLY the clue. Do not include the word itself or any word containing it, including inflections and related forms.\n\
                 {context}\
@@ -142,7 +143,7 @@ fn prompt_clues(ctx: &ClueContext) -> [CluePrompt; 6] {
             uses_definition: true,
         },
         CluePrompt {
-            label: "clue-simple",
+            label: "clue-simple", // strongest, do not change
             text: format!(
                 "Provide a crossword clue for this word. \
                 Include as much context as possible so that the word is easy to guess.\n\
@@ -155,7 +156,7 @@ fn prompt_clues(ctx: &ClueContext) -> [CluePrompt; 6] {
         CluePrompt {
             label: "descriptive-definition",
             text: format!(
-                "Provide a new descriptive definition for this word with enough context so that someone could guess the word given the output.\n\
+                "Provide a new descriptive definition for this word so that someone could guess the word given the output.\n\
                 Output must only include the clue, no other text.\n\
                 {context}\
                 Clue:"
@@ -184,10 +185,10 @@ fn prompt_clues(ctx: &ClueContext) -> [CluePrompt; 6] {
             uses_definition: false,
         },
         CluePrompt {
-            label: "blind-definition",
+            label: "blind-hint",
             text: format!(
-                "In simple, brief language, Provide the most common definition of the given word.\n\
-                DO NOT use the word in response. Only return a short concise definition that could be used as a crossword hint.\n\
+                "In simple, brief language, Provide a definition that can be used as a hint for the given word.\n\
+                DO NOT use the word in response. Only return a hint which can be used to guess the word.\n\
                 Word: {word}\n\
                 Definition: "
             ),
@@ -223,17 +224,27 @@ pub async fn collect_candidates(
                 let mut clean = clean_hint(&content);
                 attempt.raw = content;
 
-                if let Some(failure) = validation_failure(&clean, word) {
-                    let retry_prompt =
-                        format!("{}\n{}\nClue:", prompt.text, failure.instruction(word));
-                    match query_llm(client, port, model_id, &retry_prompt, 40, 0.9, word).await {
+                let mut corrections: Vec<String> = Vec::new();
+                let mut failure = validation_failure(&clean, word);
+
+                for &temperature in &RETRY_TEMPERATURES {
+                    let Some(f) = failure.as_ref() else { break };
+                    let instruction = f.instruction(word);
+                    if !corrections.contains(&instruction) {
+                        corrections.push(instruction);
+                    }
+                    let retry_prompt = format!("{}\n\n{}", corrections.join("\n"), prompt.text);
+                    match query_llm(client, port, model_id, &retry_prompt, 40, temperature, word)
+                        .await
+                    {
                         Ok(retry_content) => {
                             let retry_clean = clean_hint(&retry_content);
                             attempt.raw = format!(
-                                "{}\n--- retry after {failure:?} ---\n{retry_content}",
+                                "{}\n--- retry after {f:?} ---\n{retry_content}",
                                 attempt.raw
                             );
-                            if validation_failure(&retry_clean, word).is_none() {
+                            failure = validation_failure(&retry_clean, word);
+                            if failure.is_none() {
                                 clean = retry_clean;
                             }
                         }
@@ -242,6 +253,7 @@ pub async fn collect_candidates(
                                 "retry query failed on attempt {} for word '{word}': {e}",
                                 index + 1
                             );
+                            break;
                         }
                     }
                 }
@@ -381,12 +393,12 @@ mod context_tests {
     }
 
     #[test]
-    fn synonym_listing_and_prefix_stem_are_handled() {
+    fn synonym_listing_and_similar_are_handled() {
         assert!(!is_basic_valid(
             "a notable achievement; synonym: effort",
             "feat"
         ));
-        assert!(is_basic_valid("remove a bar from a door", "unbar"));
+        assert!(!is_basic_valid("remove a bar from a door", "unbar"));
     }
 
     #[test]

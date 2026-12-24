@@ -172,6 +172,7 @@ export const resultsGridName = style({
 	textAlign: 'left',
 	maxWidth: '60px',
 	fontSize: '0.7rem',
+	overflow: 'hidden',
 });
 
 export const resultsGridScore = style({

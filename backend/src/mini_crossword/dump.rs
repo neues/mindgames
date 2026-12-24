@@ -8,7 +8,9 @@ use std::collections::BTreeMap;
 use std::env;
 use std::time::Duration;
 
-const CHALLENGING_WORDS: [&str; 5] = ["poser", "anime", "unbar", "undue", "weigh"];
+const INTERESTING_WORDS: [&str; 9] = [
+    "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user",
+];
 const RANDOM_WORDS: i32 = 16;
 const MIN_POPULARITY: i32 = 45;
 const LLAMA_PORT_DEFAULT: u16 = 8081;
@@ -101,9 +103,9 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .connect(&database_url)
         .await?;
 
-    let challenging: Vec<String> = CHALLENGING_WORDS.iter().map(ToString::to_string).collect();
-    let mut contexts = fetch_clue_contexts(&pool, &challenging).await?;
-    let sampled = sample_random_words(&pool, &CHALLENGING_WORDS, RANDOM_WORDS).await?;
+    let interesting: Vec<String> = INTERESTING_WORDS.iter().map(ToString::to_string).collect();
+    let mut contexts = fetch_clue_contexts(&pool, &interesting).await?;
+    let sampled = sample_random_words(&pool, &INTERESTING_WORDS, RANDOM_WORDS).await?;
     contexts.extend(fetch_clue_contexts(&pool, &sampled).await?);
 
     let client = reqwest::Client::builder()

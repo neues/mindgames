@@ -3519,6 +3519,7 @@ ginzo
 gipon
 gippo
 gippy
+gipsy
 girds
 girls
 girns
@@ -3835,6 +3836,7 @@ gyoza
 gypos
 gyppo
 gyppy
+gypsy
 gyral
 gyred
 gyres

@@ -50,6 +50,6 @@ llama_max_concurrent_build_jobs := "2"
 
 # Open English WordNet (WNDB export) — installed by db::install-wordnet
 wordnet_dir := "/usr/share/wordnet"
-oewn_ref := "2025-edition"
-oewn_url := "https://github.com/globalwordnet/english-wordnet/releases/download/2025-edition/english-wordnet-2025-index.sense-fixed.zip"
-oewn_sha256 := "38b16326159f51853626b7d24a44c453fa88ab33f06fce5ec8fc5996d1c2be93"
+oewn_ref := "2026-edition"
+oewn_url := "https://github.com/globalwordnet/english-wordnet/releases/download/2026-edition/english-wordnet-2026.zip"
+oewn_sha256 := "8a53511788bc8c93192bb4abb27a9a0bc257cebe09bfece2a1f6b364d350fb20"

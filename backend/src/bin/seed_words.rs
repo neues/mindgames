@@ -24,7 +24,7 @@ async fn run_seed(
         .connect(&database_url)
         .await?;
 
-    let refresh = env::var("WORDS_CSV_REFRESH").is_ok_and(|v| v == "1");
+    let refresh = env::var("WORDNET_REFRESH").is_ok_and(|v| v == "1");
 
     if !Path::new(&wordnet_dir).is_dir() {
         println!("Warning: wordnet directory not found at {wordnet_dir}. Skipping seed.");

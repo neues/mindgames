@@ -314,11 +314,50 @@ healthcheck-prod:
     echo "[health] decision model"
     test -f "{{ decision_model_path }}"
 
-    router="http://127.0.0.1:${LLAMA_PORT:-8081}"
+    port=8099
+    echo "[health] router ports free"
+    for p in "${LLAMA_PORT:-8081}" "$port"; do
+        if ss -ltnH "sport = :$p" | grep -q .; then
+            echo "[health] FAIL port $p already listening; this check needs the models to itself" >&2
+            ss -lptnH "sport = :$p" >&2 || true
+            exit 1
+        fi
+    done
+
+    models_dir="$(dirname "{{ llm_model_path }}")"
     gen_id="$(basename "{{ llm_model_path }}" .gguf)"
     dec_id="$(basename "{{ decision_model_path }}" .gguf)"
+    log="$(mktemp)"
+    pid=""
 
-    wait_http "$router/health"
+    cleanup() {
+        if [ -n "$pid" ]; then
+            kill "$pid" 2>/dev/null || true
+            for _ in $(seq 1 20); do
+                kill -0 "$pid" 2>/dev/null || break
+                sleep 1
+            done
+            kill -9 "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            pid=""
+        fi
+        rm -f "$log"
+    }
+    trap cleanup EXIT
+
+    echo "[health] starting scratch router on $port"
+    "{{ llama_bin_path }}" \
+        --models-dir "$models_dir" \
+        --host 127.0.0.1 \
+        --port "$port" \
+        --ctx-size 1024 \
+        --n-gpu-layers 0 \
+        --models-max 1 \
+        --no-webui > "$log" 2>&1 &
+    pid=$!
+
+    router="http://127.0.0.1:$port"
+    wait_http "$router/health" || { cat "$log" >&2; exit 1; }
 
     probe() {
         local label="$1" url="$2" payload="$3" pattern="$4" tmp code
@@ -344,5 +383,14 @@ healthcheck-prod:
     probe "decision inference" "$router/v1/systemone" \
         "{\"model\":\"$dec_id\",\"state\":\"ping\",\"questions\":{\"ok\":{\"type\":\"noul\",\"instructions\":\"Is this a ping?\"}}}" \
         '"noul":[0-9]'
+
+    echo "[health] stopping scratch router"
+    cleanup
+    trap - EXIT
+
+    if curl -fsS "$router/health" > /dev/null 2>&1; then
+        echo "[health] FAIL port $port still serving" >&2
+        exit 1
+    fi
 
     echo "[health] all checks passed"

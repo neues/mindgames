@@ -21,7 +21,7 @@ services:
     entrypoint: ["seed_words"]
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      WORDNET_REFRESH: ${WORDNET_REFRESH:-0}
+      WORDNET_REFRESH: ${WORDNET_REFRESH:-1}
     volumes:
       - ${WORDNET_DIR}:${WORDNET_DIR}:ro
     depends_on:

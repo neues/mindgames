@@ -7,11 +7,11 @@ migrate dir=".":
     sqlx migrate run --source {{ dir }}/postgresql/migrations
 
 # Build and run the seed_words binary
-seed refresh="0" dir=".":
+seed refresh="1" dir=".":
     #!/usr/bin/env bash
     set -euo pipefail
     if [ "{{ refresh }}" = "1" ]; then
-        export WORDS_CSV_REFRESH=1
+        export WORDNET_REFRESH=1
     fi
     cd {{ dir }}/backend && cargo run --release --bin seed_words
 

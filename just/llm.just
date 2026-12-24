@@ -127,7 +127,7 @@ start:
 restart: stop start
 
 # Full setup: install, download models, start server
-setup: install download-model start
+setup: install download-model
 
 # Setup for Docker mode: install and download only (no server launch)
 setup-docker: stop install download-model

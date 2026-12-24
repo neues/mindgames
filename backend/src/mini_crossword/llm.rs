@@ -64,8 +64,7 @@ fn derive_model_id(model_path: &str) -> Result<String, HintError> {
 
 pub struct LlmGuard {
     port: u16,
-    started_by_us: bool,
-    child: Option<tokio::process::Child>,
+    child: tokio::process::Child,
     model_id: String,
 }
 
@@ -299,35 +298,23 @@ impl LlmGuard {
         let client = http_client();
         let model_id = derive_model_id(model_path)?;
 
-        let started_by_us;
-        let child;
-
-        match client
+        if let Ok(resp) = client
             .get(format!("http://127.0.0.1:{port}/models"))
             .send()
             .await
         {
-            Ok(resp) if resp.status().is_success() => {
-                started_by_us = false;
-                child = None;
-            }
-            Ok(resp) => {
-                return Err(HintError::LlmStartup(format!(
-                    "Server on port {port} returned {} for GET /models; it is not running in router mode. Restart it without --model, using --models-dir instead.",
-                    resp.status()
-                )));
-            }
-            Err(_) => {
-                child = Some(Self::spawn_server(&client, bin_path, model_path, port).await?);
-                started_by_us = true;
-            }
+            let status = resp.status();
+            return Err(HintError::LlmStartup(format!(
+                "Port {port} is already serving ({status} for GET /models). \
+                 The backend starts its own router; stop whatever holds this port."
+            )));
         }
 
+        let child = Self::spawn_server(&client, bin_path, model_path, port).await?;
         Self::ensure_loaded(&client, port, &model_id).await?;
 
         Ok(Self {
             port,
-            started_by_us,
             child,
             model_id,
         })
@@ -343,13 +330,9 @@ impl LlmGuard {
             .send()
             .await;
 
-        if self.started_by_us
-            && let Some(mut c) = self.child.take()
-        {
-            tracing::info!("Shutting down LLM server process...");
-            let _ = c.kill().await;
-            let _ = c.wait().await;
-        }
+        tracing::info!("Shutting down LLM server process...");
+        let _ = self.child.kill().await;
+        let _ = self.child.wait().await;
     }
 }
 

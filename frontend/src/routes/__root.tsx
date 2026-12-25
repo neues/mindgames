@@ -84,6 +84,10 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 			<head>
 				<HeadContent />
 				<ScriptOnce>{themeScript}</ScriptOnce>
+				<link
+					rel='manifest'
+					href='/manifest.json'
+				/>
 			</head>
 			<body id='root'>
 				{children}

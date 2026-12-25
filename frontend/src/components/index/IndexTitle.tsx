@@ -7,6 +7,7 @@ const IndexTitle = () => (
 			alt='Mind Games'
 			className={appTitleImage}
 		/>
+		and merry christmas
 	</h1>
 );
 

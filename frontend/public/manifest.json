@@ -5,8 +5,8 @@
 	"id": "/",
 	"start_url": "/",
 	"display": "standalone",
-	"background_color": "#e93673",
-	"theme_color": "#e93673",
+	"background_color": "#e91e63",
+	"theme_color": "#e91e63",
 	"icons": [
 		{
 			"src": "/pwaicon192x.png",

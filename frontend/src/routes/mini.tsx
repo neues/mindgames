@@ -12,7 +12,6 @@ export const Route = createFileRoute('/mini')({
 });
 
 function RouteComponent() {
-	'use no memo'; // https://github.com/TanStack/router/issues/4499
 	const matchRoute = useMatchRoute();
 	const [timerPortalNode, setTimerPortalNode] = useState<HTMLElement | null>(null);
 

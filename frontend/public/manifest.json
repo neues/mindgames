@@ -5,16 +5,16 @@
 	"id": "/",
 	"start_url": "/",
 	"display": "standalone",
-	"background_color": "#26262b",
+	"background_color": "#e93673",
 	"theme_color": "#e93673",
 	"icons": [
 		{
-			"src": "/icon-192x.png",
+			"src": "/pwaicon192x.png",
 			"sizes": "192x192",
 			"type": "image/png"
 		},
 		{
-			"src": "/icon-512x.png",
+			"src": "/pwaicon512x.png",
 			"sizes": "512x512",
 			"type": "image/png",
 			"purpose": "any maskable"

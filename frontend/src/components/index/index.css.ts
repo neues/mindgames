@@ -11,3 +11,11 @@ export const appTitleImage = style({
 export const footerStyle = style({
 	margin: '16px',
 });
+
+export const indexButtons = style({
+	display: 'flex',
+	flexDirection: 'column',
+	gap: '16px',
+	width: 'fit-content',
+	margin: '0 auto',
+});

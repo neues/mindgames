@@ -6,6 +6,8 @@ import GMLWCard from 'components/index/GMLWCard';
 import SocialLinkModal from './SocialLinkModal';
 import Button from 'components/shared/Button/Button';
 import GameContainer from './GameContainer';
+import InstallButton from './InstallButton';
+import { indexButtons } from './index.css';
 
 const Index = () => {
 	const [showSocialLinkModal, setShowSocialLinkModal] = useState(false);
@@ -21,23 +23,24 @@ const Index = () => {
 				<MINICard />
 				<MiniResultsCard />
 			</GameContainer>
-			{socialLink && (
-				<Button
-					onClick={() => {
-						setShowSocialLinkModal(true);
-					}}
-				>
-					{socialLinkButtonText}
-				</Button>
-			)}
-			<br />
-
-			{showSocialLinkModal && socialLink && (
-				<SocialLinkModal
-					socialLink={socialLink}
-					onClose={() => setShowSocialLinkModal(false)}
-				/>
-			)}
+			<div className={indexButtons}>
+				{socialLink && (
+					<Button
+						onClick={() => {
+							setShowSocialLinkModal(true);
+						}}
+					>
+						{socialLinkButtonText}
+					</Button>
+				)}
+				{showSocialLinkModal && socialLink && (
+					<SocialLinkModal
+						socialLink={socialLink}
+						onClose={() => setShowSocialLinkModal(false)}
+					/>
+				)}
+				<InstallButton />
+			</div>
 		</>
 	);
 };

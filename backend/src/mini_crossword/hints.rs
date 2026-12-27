@@ -1,13 +1,78 @@
 use crate::mini_crossword::candidates::{
     Candidate, ClueContext, Generation, collect_candidates, is_basic_valid,
 };
-use crate::mini_crossword::judge;
 use crate::mini_crossword::llm::{LlmGuard, http_client};
-use std::collections::HashMap;
+use crate::mini_crossword::{judge, senses};
+use mindgames::{config, dictionary};
+use std::{collections::HashMap, path::Path};
 
 /// Accuracy at or above which the easiest clue is chosen; below it the most
 /// accurate clue is chosen instead.
 const ACCURACY_FLOOR: f64 = 0.45;
+
+/// Selects the one or two most common senses and rebuilds each context from them.
+async fn select_senses(
+    guard: &LlmGuard,
+    client: &reqwest::Client,
+    contexts: &[ClueContext],
+) -> Vec<ClueContext> {
+    let sense_map = match dictionary::collect_senses(Path::new(config::WORDNET_DIR)) {
+        Ok(map) => map,
+        Err(e) => {
+            tracing::warn!("sense ranking unavailable: {e}; using stored definitions");
+            return contexts.to_vec();
+        }
+    };
+    if let Err(e) = guard.load_model(judge::decision_model_id()).await {
+        tracing::warn!("sense ranking model unavailable: {e}; using stored definitions");
+        return contexts.to_vec();
+    }
+
+    let mut selected = Vec::new();
+    for ctx in contexts {
+        let Some(word_senses) = sense_map.get(&ctx.word.to_lowercase()) else {
+            selected.push(ctx.clone());
+            continue;
+        };
+        match senses::rank_senses(
+            client,
+            guard.port(),
+            judge::decision_model_id(),
+            &ctx.word,
+            word_senses,
+        )
+        .await
+        {
+            Ok(ranked) => {
+                let top = senses::top_senses(&ranked, senses::DEFAULT_DELTA);
+                if top.is_empty() {
+                    selected.push(ctx.clone());
+                    continue;
+                }
+                let definitions: Vec<String> = top
+                    .iter()
+                    .map(|r| word_senses[r.index].definition.clone())
+                    .collect();
+                let synonyms: Vec<String> = top
+                    .iter()
+                    .flat_map(|r| word_senses[r.index].members.clone())
+                    .collect();
+                let lead = &word_senses[top[0].index];
+                selected.push(ClueContext::with_definitions(
+                    &ctx.word,
+                    &definitions,
+                    Some(lead.pos.to_string()),
+                    &synonyms,
+                ));
+            }
+            Err(e) => {
+                tracing::warn!("sense ranking failed for '{}': {e}", ctx.word);
+                selected.push(ctx.clone());
+            }
+        }
+    }
+    selected
+}
 
 pub async fn generate_hints(guard: &LlmGuard, contexts: &[ClueContext]) -> HashMap<String, String> {
     let port = guard.port();
@@ -15,44 +80,89 @@ pub async fn generate_hints(guard: &LlmGuard, contexts: &[ClueContext]) -> HashM
     let client = http_client();
     let mut hints_map = HashMap::new();
 
-    // Phase 1: generate every candidate with the generation model.
-    let mut generated: Vec<(&ClueContext, Generation)> = Vec::new();
-    for ctx in contexts {
-        let generation = collect_candidates(&client, port, &qwen_id, ctx).await;
-        generated.push((ctx, generation));
+    // senses are unordered in OEWN so I have to do something bad: use decision model to order them
+    // rank senses based on commonness with decision model and keep the top one or two per word
+    let mut selected = select_senses(guard, &client, contexts).await;
+
+    // generate every candidate with the generation model
+    if let Err(e) = guard.load_model(&qwen_id).await {
+        tracing::error!(
+            "generate_hints: generation model unavailable: {e}; using stored definitions"
+        );
+        selected = contexts.to_vec();
+    }
+    let mut generated: Vec<Generation> = Vec::new();
+    for ctx in &selected {
+        generated.push(collect_candidates(&client, port, &qwen_id, ctx).await);
     }
 
-    // Phase 2: swap to the decision model once, then judge.
+    // Group senses by word so their candidates compete in one selection
+    let mut order: Vec<String> = Vec::new();
+    let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
+    for (i, ctx) in selected.iter().enumerate() {
+        let key = ctx.word.to_uppercase();
+        if !groups.contains_key(&key) {
+            order.push(key.clone());
+        }
+        groups.entry(key).or_default().push(i);
+    }
+
+    // Swap back to the decision model then judge.
     if let Err(e) = guard.load_model(judge::decision_model_id()).await {
         tracing::error!("generate_hints: decision model unavailable: {e}; using candidates");
-        for (ctx, generation) in &generated {
-            let selection = fallback_hint(&generation.candidates, &ctx.word, &ctx.definition)
-                .or_else(|| synonym_hint(ctx))
-                .unwrap_or_else(|| definition_hint(&ctx.definition));
-            report_word(ctx, generation, &[], Some(&selection));
-            hints_map.insert(ctx.word.to_uppercase(), selection.hint);
+        for key in &order {
+            let idxs = &groups[key];
+            let ctx = &selected[idxs[0]];
+            let selection =
+                fallback_hint(&generated[idxs[0]].candidates, &ctx.word, &ctx.definition())
+                    .or_else(|| synonym_hint(ctx))
+                    .unwrap_or_else(|| definition_hint(&ctx.definition()));
+            hints_map.insert(key.clone(), selection.hint);
         }
         return hints_map;
     }
 
-    for (ctx, generation) in &generated {
-        let word = &ctx.word;
-        let def = &ctx.definition;
-        let candidates = &generation.candidates;
+    for key in &order {
+        let idxs = &groups[key];
+        let primary = &selected[idxs[0]];
         let mut judged: Vec<(&Candidate, judge::Scores)> = Vec::new();
-        for candidate in candidates {
-            if let Some((scores, _)) =
-                judge::judge_candidate(&client, port, word, def, candidate).await
-            {
-                judged.push((candidate, scores));
+        let mut per_sense: Vec<Vec<(&Candidate, judge::Scores)>> = Vec::new();
+        for &i in idxs {
+            let ctx = &selected[i];
+            let mut subset: Vec<(&Candidate, judge::Scores)> = Vec::new();
+            for candidate in &generated[i].candidates {
+                if let Some((scores, _)) =
+                    judge::judge_candidate(&client, port, &ctx.word, &ctx.definition(), candidate)
+                        .await
+                {
+                    subset.push((candidate, scores));
+                }
             }
+            judged.extend(subset.iter().copied());
+            per_sense.push(subset);
         }
-        let selection = select_hint(&judged, word, def)
-            .or_else(|| fallback_hint(candidates, word, def))
-            .or_else(|| synonym_hint(ctx))
-            .unwrap_or_else(|| definition_hint(def));
-        report_word(ctx, generation, &judged, Some(&selection));
-        hints_map.insert(word.to_uppercase(), selection.hint);
+
+        let selection = select_hint(&judged, &primary.word, &primary.definition())
+            .or_else(|| {
+                fallback_hint(
+                    &generated[idxs[0]].candidates,
+                    &primary.word,
+                    &primary.definition(),
+                )
+            })
+            .or_else(|| synonym_hint(primary))
+            .unwrap_or_else(|| definition_hint(&primary.definition()));
+
+        for (j, &i) in idxs.iter().enumerate() {
+            let belongs = per_sense[j].iter().any(|(c, _)| c.hint == selection.hint);
+            report_word(
+                &selected[i],
+                &generated[i],
+                &per_sense[j],
+                if belongs { Some(&selection) } else { None },
+            );
+        }
+        hints_map.insert(key.clone(), selection.hint);
     }
 
     guard.unload_model(judge::decision_model_id()).await;
@@ -84,7 +194,7 @@ pub(crate) fn report_word(
         ctx.pos.as_deref().unwrap_or("?"),
         generation.candidates.len(),
         generation.attempts.len(),
-        ctx.definition,
+        ctx.definition(),
         synsuffix
     );
     let mut ordered = judged.to_vec();
@@ -263,7 +373,7 @@ mod select_hint_tests {
         let def = "a white sparkling wine produced in Champagne";
         let ctx = ClueContext {
             word: word.to_string(),
-            definition: def.to_string(),
+            definitions: vec![def.to_string()],
             pos: Some("n".to_string()),
             synonyms: vec!["champagne".to_string()],
         };

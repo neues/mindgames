@@ -2,6 +2,8 @@ use crate::mini_crossword::candidates::Candidate;
 use crate::mini_crossword::systemone::{self, Answer, Question};
 use std::collections::BTreeMap;
 
+/// # Panics
+/// Panics if `DECISION_MODEL` has no file stem
 pub fn decision_model_id() -> &'static str {
     static ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     ID.get_or_init(|| {

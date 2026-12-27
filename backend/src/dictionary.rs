@@ -115,6 +115,15 @@ fn pos_bucket(pos: Pos) -> u8 {
     }
 }
 
+/// Drops a trailing `WordNet` adjective marker such as `prior(a)`.
+#[must_use]
+pub fn strip_marker(lemma: &str) -> &str {
+    match lemma.find('(') {
+        Some(i) => lemma[..i].trim(),
+        None => lemma,
+    }
+}
+
 /// `WordNet` sense-key `ss_type` digit to data-file POS marker.
 fn ss_type_to_pos(ss_type: &str) -> Option<char> {
     match ss_type {
@@ -171,22 +180,22 @@ fn parse_sense_keys(path: &Path) -> HashMap<(String, String, char), String> {
     keys
 }
 
-/// One candidate sense for a word, with its synset metadata.
-struct Candidate {
-    word: String,
-    definition: String,
-    bucket: u8,
-    index_rank: usize,
-    synset: SynsetId,
-    pos: char,
-    members: Vec<String>,
+/// One sense for a word, with its synset metadata
+pub struct Sense {
+    pub word: String,
+    pub definition: String,
+    pub bucket: u8,
+    pub index_rank: usize,
+    pub synset: SynsetId,
+    pub pos: char,
+    pub members: Vec<String>,
 }
 
-/// Collect candidate senses. `index_rank` is the synset's position in the
+/// Collect senses. `index_rank` is the synset's position in the
 /// lemma's `index.*` line, which is OEWN's curated declaration order within a
 /// part of speech. Synsets are visited in data-file encounter order (POS
 /// bucket, then byte offset).
-fn parse_wordnet(wn: &WordNet) -> Vec<Candidate> {
+fn parse_wordnet(wn: &WordNet) -> Vec<Sense> {
     let mut synsets: Vec<_> = wn.iter_synsets().collect();
     synsets.sort_by_key(|s| (pos_bucket(s.id.pos), s.id.offset));
 
@@ -201,7 +210,7 @@ fn parse_wordnet(wn: &WordNet) -> Vec<Candidate> {
         let members: Vec<String> = syn.words.iter().map(|l| l.text.to_string()).collect();
 
         for lemma in &syn.words {
-            let raw_word = lemma.text;
+            let raw_word = strip_marker(lemma.text);
 
             if raw_word.contains('_') {
                 continue;
@@ -223,7 +232,7 @@ fn parse_wordnet(wn: &WordNet) -> Vec<Candidate> {
                 .position(|sid| sid.offset == syn.id.offset)
                 .unwrap_or(usize::MAX);
 
-            results.push(Candidate {
+            results.push(Sense {
                 word,
                 definition: definition.clone(),
                 bucket: pos_bucket(syn.id.pos),
@@ -250,14 +259,15 @@ pub struct WordEntry {
     pub popularity: i32,
 }
 
-/// Extracts one entry per allowlisted word from a WordNet-format directory.
-/// Sense selection: first non-empty definition in curated declaration order
-/// within a part of speech; parts of speech ordered noun, verb, adjective,
-/// adverb. Entries are sorted by word.
+/// All senses per allowlisted word, in selection order
+/// (POS bucket, then curated declaration order within a part of speech).
 ///
 /// # Errors
-/// Returns an error if the dictionary directory cannot be loaded.
-pub fn collect(wordnet_dir: &Path) -> Result<Vec<WordEntry>, Box<dyn std::error::Error>> {
+/// Returns an error if no SCOWL word lists are found, or if the `WordNet`
+/// directory cannot be loaded.
+pub fn collect_senses(
+    wordnet_dir: &Path,
+) -> Result<HashMap<String, Vec<Sense>>, Box<dyn std::error::Error>> {
     let (common_words, proper_words) = build_allowlist();
     let allowlist: HashSet<String> = common_words
         .keys()
@@ -269,31 +279,39 @@ pub fn collect(wordnet_dir: &Path) -> Result<Vec<WordEntry>, Box<dyn std::error:
         return Err(format!("no SCOWL word lists found under {SCOWL_DIR}").into());
     }
 
-    let sense_keys = parse_sense_keys(&wordnet_dir.join(INDEX_SENSE));
-
     let wn = WordNet::load_with_mode(wordnet_dir, LoadMode::Owned)?;
-    let mut candidates: HashMap<String, Vec<Candidate>> = HashMap::new();
-    for candidate in parse_wordnet(&wn) {
-        if !allowlist.contains(&candidate.word) {
+    let mut senses: HashMap<String, Vec<Sense>> = HashMap::new();
+    for sense in parse_wordnet(&wn) {
+        if !allowlist.contains(&sense.word) {
             continue;
         }
-        candidates
-            .entry(candidate.word.clone())
-            .or_default()
-            .push(candidate);
+        senses.entry(sense.word.clone()).or_default().push(sense);
     }
 
-    // TODO sort by sense popularity, this is an almost inexcusable solution
-    // but it doesn't appear possible in wordnet and there are no other candidates
-    // I'm aware of that can achieve this
+    // TODO use OEWN orders if they ever order senses properly
     // declaration order within a part of speech; noun, verb,
     // adjective, adverb across parts of speech.
-    for senses in candidates.values_mut() {
+    for senses in senses.values_mut() {
         senses.sort_by_key(|s| (s.bucket, s.index_rank));
     }
 
+    Ok(senses)
+}
+
+/// Extracts one entry per allowlisted word from a WordNet-format directory.
+/// Sense selection: first non-empty definition in curated declaration order
+/// within a part of speech; parts of speech ordered noun, verb, adjective,
+/// adverb. Entries are sorted by word.
+///
+/// # Errors
+/// Returns an error if the dictionary directory cannot be loaded.
+pub fn collect(wordnet_dir: &Path) -> Result<Vec<WordEntry>, Box<dyn std::error::Error>> {
+    let (common_words, proper_words) = build_allowlist();
+    let senses = collect_senses(wordnet_dir)?;
+    let sense_keys = parse_sense_keys(&wordnet_dir.join(INDEX_SENSE));
+
     let mut entries: Vec<WordEntry> = Vec::new();
-    for (word, senses) in &candidates {
+    for (word, senses) in &senses {
         let Some(first) = senses.first() else {
             continue;
         };

@@ -21,6 +21,10 @@ pub enum Question {
         instructions: String,
         criteria: Vec<String>,
     },
+    Choice {
+        instructions: String,
+        criteria: BTreeMap<String, String>,
+    },
 }
 
 #[derive(Debug, Deserialize, Serialize)]

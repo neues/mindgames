@@ -111,6 +111,14 @@ if echo "$STAGED_FILES" | grep -qE "^([Jj]ustfile|just/)"; then
             exit 1
         fi
     done
+
+    # Keep generated backend config in sync with config.just
+    just gen-config
+    if [ $? -ne 0 ]; then
+        echo "Config generation failed. Commit aborted."
+        exit 1
+    fi
+    git add backend/src/config.rs
 fi
 
 echo "Pre-commit checks passed"

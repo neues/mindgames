@@ -1,9 +1,45 @@
+use mindgames::dictionary::strip_marker;
+
 /// Clue length bounds and the shared-spelling run length.
 const MIN_LEN: usize = 3;
 const MAX_LEN: usize = 100;
 const SHARED_RUN: usize = 4;
 /// longer suffixes to strip from clue tokens before the edit-distance check
 const CLUE_SUFFIXES: [&str; 2] = ["ing", "ful"];
+
+/// Text that must not appear in a clue, matched case-insensitively.
+const FORBIDDEN_TEXT: [&str; 1] = ["a word"];
+/// Text banned in clues for specific answers, matched case-insensitively.
+const FORBIDDEN_TEXT_MAP: [(&str, &[&str]); 28] = [
+    ("zero", &["0"]),
+    ("one", &["1"]),
+    ("two", &["2"]),
+    ("three", &["3"]),
+    ("four", &["4"]),
+    ("five", &["5"]),
+    ("six", &["6"]),
+    ("seven", &["7"]),
+    ("eight", &["8"]),
+    ("nine", &["9"]),
+    ("ten", &["10"]),
+    ("eleven", &["11"]),
+    ("twelve", &["12"]),
+    ("thirteen", &["13"]),
+    ("fourteen", &["14"]),
+    ("fifteen", &["15"]),
+    ("sixteen", &["16"]),
+    ("seventeen", &["17"]),
+    ("eighteen", &["18"]),
+    ("nineteen", &["19"]),
+    ("twenty", &["20"]),
+    ("thirty", &["30"]),
+    ("forty", &["40"]),
+    ("fifty", &["50"]),
+    ("sixty", &["60"]),
+    ("seventy", &["70"]),
+    ("eighty", &["80"]),
+    ("ninety", &["90"]),
+];
 
 /// Clue length floor.
 fn long_enough(text: &str) -> bool {
@@ -25,9 +61,9 @@ fn omits_word(text_lower: &str, word_lower: &str) -> bool {
     !text_lower.contains(word_lower)
 }
 
-/// True when the text is not a dictionary-style synonym listing.
+/// True when the text has no synonym marker and no semicolon-separated listing.
 fn omits_synonym_marker(text_lower: &str) -> bool {
-    !text_lower.contains("synonym")
+    !text_lower.contains("synonym") && !text_lower.contains(';')
 }
 
 /// single char check for Latin script or acceptable punctuation.
@@ -97,19 +133,11 @@ pub(crate) fn prune_synonyms(word: &str, synonyms: &[String]) -> Vec<String> {
     };
     synonyms
         .iter()
-        .map(|s| strip_marker(s))
+        .map(|s| strip_marker(s).to_string())
         .filter(|s| !s.contains('_'))
         .filter(|s| !reveals_word(s, &word_lower, max_edits))
         .filter(|s| no_long_shared_substring(&s.to_lowercase(), &word_lower))
         .collect()
-}
-
-/// Drops a trailing `WordNet` adjective marker such as `sundry(a)`.
-fn strip_marker(s: &str) -> String {
-    match s.find('(') {
-        Some(i) => s[..i].trim().to_string(),
-        None => s.to_string(),
-    }
 }
 
 /// Why a clue failed validation, carrying the offending detail where one exists.
@@ -119,6 +147,7 @@ pub(crate) enum Failure {
     TooLong,
     ContainsWord(Vec<String>),
     SynonymListing,
+    ForbiddenText(Vec<String>),
     SharedSubstring(Vec<String>),
     NearSpelling(Vec<String>),
     NonLatin(Vec<char>),
@@ -132,19 +161,29 @@ impl Failure {
                 "Write a full clue of at least {MIN_LEN} characters so that it can be guessed easily."
             ),
             Self::TooLong => "Be concise.".to_string(),
-            Self::ContainsWord(tokens) => format!(
-                "DO NOT INCLUDE THE WORD {word} or any word containing it. \
-                 Do not use these words: {}.",
-                tokens.join(", ")
-            ),
-            Self::SynonymListing => {
-                "Write a clue, not a definition with a list of synonyms. Integrate synonyms into clue.".to_string()
+            Self::ContainsWord(tokens) => {
+                let mut banned = vec![word.to_string()];
+                banned.extend(tokens.iter().filter(|t| !t.eq_ignore_ascii_case(word)).cloned());
+                format!(
+                    "Hint at it without revealing the word. Spoiling the answer in the clue is forbidden. \
+                     Do not use these words: {}.",
+                    banned.join(", ")
+                )
             }
+            Self::SynonymListing => {
+                "Write a clue, not a definition with a list of synonyms. Integrate synonyms into clue. Do not use semicolons.".to_string()
+            }
+            Self::ForbiddenText(items) => format!(
+                "Only return a clue. \
+                 Do not use this text: {}.",
+                items.join(", ")
+            ),
             Self::SharedSubstring(tokens) => {
-                format!("Do not use these words: {}.", tokens.join(", "))
+                format!("Spoiling the answer in the clue is forbidden. Do not use these words: {}.", tokens.join(", "))
             }
             Self::NearSpelling(tokens) => format!(
-                "These words are too close in spelling to {word}. Do not use them: {}.",
+                "Describe it indirectly. Spoiling the answer in the clue is forbidden. \
+                These words are too close in spelling to {word}. Do not use them: {}.",
                 tokens.join(", ")
             ),
             Self::NonLatin(chars) => format!(
@@ -165,6 +204,32 @@ fn shared_substring_tokens(hint_lower: &str, word_lower: &str) -> Vec<String> {
     tokens.sort();
     tokens.dedup();
     tokens
+}
+
+/// Forbidden global text and answer-specific banned text present in the clue.
+fn forbidden_text_present(text_lower: &str, word_lower: &str) -> Vec<String> {
+    let mut items = Vec::new();
+
+    for &text in &FORBIDDEN_TEXT {
+        if text_lower.contains(text) {
+            items.push(text.to_string());
+        }
+    }
+
+    if let Some(entry) = FORBIDDEN_TEXT_MAP
+        .iter()
+        .find(|entry| entry.0 == word_lower)
+    {
+        for &text in entry.1 {
+            if text_lower.contains(text) {
+                items.push(text.to_string());
+            }
+        }
+    }
+
+    items.sort();
+    items.dedup();
+    items
 }
 
 /// Clue tokens containing the answer word.
@@ -240,6 +305,10 @@ pub(crate) fn validation_failure(hint: &str, word: &str) -> Option<Failure> {
     if !omits_synonym_marker(&hint_lower) {
         return Some(Failure::SynonymListing);
     }
+    let forbidden = forbidden_text_present(&hint_lower, &word_lower);
+    if !forbidden.is_empty() {
+        return Some(Failure::ForbiddenText(forbidden));
+    }
     if !no_long_shared_substring(&hint_lower, &word_lower) {
         return Some(Failure::SharedSubstring(shared_substring_tokens(
             &hint_lower,
@@ -274,7 +343,8 @@ mod failure_instruction_tests {
         match failure {
             Failure::ContainsWord(tokens)
             | Failure::SharedSubstring(tokens)
-            | Failure::NearSpelling(tokens) => tokens.clone(),
+            | Failure::NearSpelling(tokens)
+            | Failure::ForbiddenText(tokens) => tokens.clone(),
             Failure::NonLatin(chars) => chars.iter().map(ToString::to_string).collect(),
             Failure::TooShort | Failure::TooLong | Failure::SynonymListing => Vec::new(),
         }
@@ -343,6 +413,18 @@ mod failure_instruction_tests {
     }
 
     #[test]
+    fn numeric_banned_text_is_answer_specific() {
+        assert_eq!(
+            validation_failure("the number 9", "nine"),
+            Some(Failure::ForbiddenText(vec!["9".to_string()]))
+        );
+        assert_eq!(
+            validation_failure("the number that is one more than eight", "nine"),
+            None
+        );
+    }
+
+    #[test]
     fn validation_failure_payloads_reach_their_instructions() {
         let cases: Vec<(&str, String, Failure)> = vec![
             ("anime", "ab".to_string(), Failure::TooShort),
@@ -401,6 +483,7 @@ mod failure_instruction_tests {
                 Failure::ContainsWord(_)
                     | Failure::SharedSubstring(_)
                     | Failure::NearSpelling(_)
+                    | Failure::ForbiddenText(_)
                     | Failure::NonLatin(_)
             ) {
                 assert!(!items.is_empty(), "empty payload for {failure:?}");

@@ -15,7 +15,7 @@ pub struct Candidate {
 #[derive(Debug, Clone)]
 pub struct ClueContext {
     pub word: String,
-    pub definition: String,
+    pub definitions: Vec<String>,
     pub pos: Option<String>,
     pub synonyms: Vec<String>,
 }
@@ -25,7 +25,7 @@ impl ClueContext {
     pub fn new(word: &str, definition: &str) -> Self {
         Self {
             word: word.to_string(),
-            definition: definition.to_string(),
+            definitions: vec![definition.to_string()],
             pos: None,
             synonyms: Vec::new(),
         }
@@ -40,13 +40,33 @@ impl ClueContext {
     ) -> Self {
         Self {
             word: word.to_string(),
-            definition: definition.to_string(),
+            definitions: vec![definition.to_string()],
             pos,
             synonyms: prune_synonyms(word, synonyms),
         }
     }
 
-    /// Word, part of speech, definition and synset members
+    /// Context carrying every selected sense definition, in ranked order.
+    pub fn with_definitions(
+        word: &str,
+        definitions: &[String],
+        pos: Option<String>,
+        synonyms: &[String],
+    ) -> Self {
+        Self {
+            word: word.to_string(),
+            definitions: definitions.to_vec(),
+            pos,
+            synonyms: prune_synonyms(word, synonyms),
+        }
+    }
+
+    /// Top definitions joined as alternatives, for generation judging and reporting
+    pub fn definition(&self) -> String {
+        self.definitions.join(". Or: ")
+    }
+
+    /// Word, part of speech, definitions and synset members
     fn block(&self) -> String {
         let mut lines = vec![format!("Word: {}", self.word)];
         if let Some(pos) = self.pos.as_deref().and_then(pos_label) {
@@ -58,7 +78,16 @@ impl ClueContext {
         } else {
             format!("; {synonyms}")
         };
-        lines.push(format!("Definition: {}{synsuffix}", self.definition));
+        if self.definitions.len() == 1 {
+            lines.push(format!("Definition: {}{synsuffix}", self.definitions[0]));
+        } else {
+            for (i, definition) in self.definitions.iter().enumerate() {
+                lines.push(format!("Definition {}: {definition}", i + 1));
+            }
+            if !synonyms.is_empty() {
+                lines.push(format!("Synonyms: {synonyms}"));
+            }
+        }
         format!("{}\n", lines.join("\n"))
     }
 

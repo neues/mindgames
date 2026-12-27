@@ -5,11 +5,15 @@ use std::process::Stdio;
 use tokio::time::{Duration, sleep};
 // use std::fmt::Write;
 
+/// # Panics
+/// Panics if `HOME` is not set
 pub fn models_dir() -> PathBuf {
     PathBuf::from(std::env::var("HOME").expect("HOME must be set"))
         .join(".local/share/llama-models")
 }
 
+/// # Panics
+/// Panics if `HOME` is not set
 pub fn llm_model_path() -> PathBuf {
     models_dir().join(LLM_MODEL)
 }
@@ -18,7 +22,10 @@ pub fn llama_bin_path() -> PathBuf {
     PathBuf::from(std::env::var("HOME").expect("HOME must be set")).join(".local/bin/llama-server")
 }
 
-/// Builds an HTTP client with a finite request timeout so a stalled router fails fast.
+/// Builds an HTTP client with a finite request timeout so a stalled router fails fast
+///
+/// # Panics
+/// Panics if the HTTP client cannot be built
 pub fn http_client() -> Client {
     Client::builder()
         .timeout(Duration::from_secs(30))
@@ -78,6 +85,9 @@ impl LlmGuard {
     }
 
     /// Loads a model on the router; with --models-max 1 this evicts the current one
+    ///
+    /// # Errors
+    /// Returns `HintError` if the model cannot be loaded on the router
     pub async fn load_model(&self, model_id: &str) -> Result<(), HintError> {
         let client = http_client();
         Self::ensure_loaded(&client, self.port, model_id).await
@@ -238,6 +248,10 @@ impl LlmGuard {
             .arg(port.to_string())
             .arg("--ctx-size")
             .arg("2048")
+            .arg("--batch-size")
+            .arg("2048")
+            .arg("--ubatch-size")
+            .arg("2048")
             .arg("--n-gpu-layers")
             .arg("0")
             .arg("--models-max")
@@ -294,6 +308,9 @@ impl LlmGuard {
         )))
     }
 
+    /// # Errors
+    /// Returns `HintError` if the port is already serving, the router cannot be
+    /// spawned, or the model cannot be loaded
     pub async fn new(bin_path: &str, model_path: &str, port: u16) -> Result<Self, HintError> {
         let client = http_client();
         let model_id = derive_model_id(model_path)?;
@@ -336,6 +353,8 @@ impl LlmGuard {
     }
 }
 
+/// # Errors
+/// Returns `reqwest::Error` if the template or completion request fails
 pub async fn query_llm(
     client: &reqwest::Client,
     port: u16,

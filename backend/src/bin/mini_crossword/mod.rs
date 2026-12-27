@@ -1,0 +1,12 @@
+#[path = "../../mini_crossword/candidates.rs"]
+pub mod candidates;
+#[path = "../../mini_crossword/judge.rs"]
+pub mod judge;
+#[path = "../../mini_crossword/llm.rs"]
+pub mod llm;
+#[path = "../../mini_crossword/senses.rs"]
+pub mod senses;
+#[path = "../../mini_crossword/systemone.rs"]
+pub mod systemone;
+#[path = "../../mini_crossword/text_utilities.rs"]
+pub mod text_utilities;

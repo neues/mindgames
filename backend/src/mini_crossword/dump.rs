@@ -3,15 +3,19 @@ use crate::mini_crossword::candidates::{
 };
 use crate::mini_crossword::db::fetch_clue_contexts;
 use crate::mini_crossword::judge::{self, Scores};
+use crate::mini_crossword::senses;
+use mindgames::{config, dictionary};
 use sqlx::postgres::PgPoolOptions;
 use std::collections::BTreeMap;
 use std::env;
+use std::path::Path;
 use std::time::Duration;
 
-const INTERESTING_WORDS: [&str; 9] = [
-    "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user",
+const INTERESTING_WORDS: [&str; 10] = [
+    "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user", "lamb",
 ];
-const RANDOM_WORDS: i32 = 16;
+// const INTERESTING_WORDS: [&str; 5] = ["lamb", "clear", "dope", "optic", "anime"];
+const RANDOM_WORDS: i32 = 40;
 const MIN_POPULARITY: i32 = 45;
 const LLAMA_PORT_DEFAULT: u16 = 8081;
 const OUTPUT_PATH: &str = "/tmp/clue-candidates.csv";
@@ -112,6 +116,9 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
         .build()?;
 
+    println!("--- ranking senses with {} ---", judge::decision_model_id());
+    let contexts = select_senses(&client, port, &contexts).await;
+
     let generated = generate_all(&client, port, &qwen_id, &contexts).await;
     write_prompts(&generated)?;
 
@@ -124,22 +131,56 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut stats: BTreeMap<usize, PromptStats> = BTreeMap::new();
     let mut rows = 0usize;
 
-    let mut judging = Progress::new(generated.len());
-    for (ctx, generation) in &generated {
-        let judged = judge_word(&client, port, ctx, generation).await;
-        let refs: Vec<(&Candidate, judge::Scores)> =
-            judged.iter().map(|j| (j.candidate, j.scores)).collect();
-        let selected = crate::mini_crossword::hints::select_hint(&refs, &ctx.word, &ctx.definition);
-        crate::mini_crossword::hints::report_word(ctx, generation, &refs, selected.as_ref());
+    let mut order: Vec<String> = Vec::new();
+    let mut groups: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, (ctx, _)) in generated.iter().enumerate() {
+        if !groups.contains_key(&ctx.word) {
+            order.push(ctx.word.clone());
+        }
+        groups.entry(ctx.word.clone()).or_default().push(i);
+    }
+
+    let mut judging = Progress::new(order.len());
+    for word in &order {
+        let idxs = &groups[word];
+        let mut per_context: Vec<Vec<Judged<'_>>> = Vec::new();
+        let mut refs: Vec<(&Candidate, judge::Scores)> = Vec::new();
+        for &i in idxs {
+            let (ctx, generation) = &generated[i];
+            let judged = judge_word(&client, port, ctx, generation).await;
+            refs.extend(judged.iter().map(|j| (j.candidate, j.scores)));
+            per_context.push(judged);
+        }
+
+        let (primary, _) = &generated[idxs[0]];
+        let selected =
+            crate::mini_crossword::hints::select_hint(&refs, &primary.word, &primary.definition());
+
+        for (j, &i) in idxs.iter().enumerate() {
+            let (ctx, generation) = &generated[i];
+            let ctx_refs: Vec<(&Candidate, judge::Scores)> = per_context[j]
+                .iter()
+                .map(|k| (k.candidate, k.scores))
+                .collect();
+            let belongs = selected
+                .as_ref()
+                .is_some_and(|s| ctx_refs.iter().any(|(c, _)| c.hint == s.hint));
+            crate::mini_crossword::hints::report_word(
+                ctx,
+                generation,
+                &ctx_refs,
+                if belongs { selected.as_ref() } else { None },
+            );
+            rows += write_word_rows(
+                &mut writer,
+                ctx,
+                generation,
+                &per_context[j],
+                selected.as_ref().map(|s| s.hint.as_str()),
+                &mut stats,
+            )?;
+        }
         println!("{}", judging.step());
-        rows += write_word_rows(
-            &mut writer,
-            ctx,
-            generation,
-            &judged,
-            selected.as_ref().map(|s| s.hint.as_str()),
-            &mut stats,
-        )?;
     }
 
     writer.flush()?;
@@ -190,7 +231,7 @@ async fn judge_word<'a>(
     let mut judged = Vec::new();
     for candidate in &generation.candidates {
         if let Some((scores, raw)) =
-            judge::judge_candidate(client, port, &ctx.word, &ctx.definition, candidate).await
+            judge::judge_candidate(client, port, &ctx.word, &ctx.definition(), candidate).await
         {
             judged.push(Judged {
                 candidate,
@@ -212,6 +253,7 @@ fn write_word_rows(
     stats: &mut BTreeMap<usize, PromptStats>,
 ) -> Result<usize, Box<dyn std::error::Error>> {
     let synonyms = ctx.synonyms.join(", ");
+    let definition = ctx.definition();
     let mut rows = 0usize;
 
     for attempt in &generation.attempts {
@@ -276,7 +318,7 @@ fn write_word_rows(
         let selected_str = selected.to_string();
         let mut record: Vec<&str> = vec![
             ctx.word.as_str(),
-            ctx.definition.as_str(),
+            definition.as_str(),
             ctx.pos.as_deref().unwrap_or(""),
             synonyms.as_str(),
             index_str.as_str(),
@@ -377,6 +419,91 @@ fn write_prompts(
     Ok(())
 }
 
+/// Selects the one or two most common senses and rebuilds each context from them.
+async fn select_senses(
+    client: &reqwest::Client,
+    port: u16,
+    contexts: &[ClueContext],
+) -> Vec<ClueContext> {
+    let sense_map = match dictionary::collect_senses(Path::new(config::WORDNET_DIR)) {
+        Ok(map) => map,
+        Err(e) => {
+            eprintln!("sense ranking unavailable: {e}; using stored definitions");
+            return contexts.to_vec();
+        }
+    };
+
+    let mut selected = Vec::new();
+    let mut progress = Progress::new(contexts.len());
+    for ctx in contexts {
+        let Some(word_senses) = sense_map.get(&ctx.word.to_lowercase()) else {
+            println!(
+                "{} no senses for '{}'; using stored definition",
+                progress.step(),
+                ctx.word
+            );
+            selected.push(ctx.clone());
+            continue;
+        };
+
+        let ranked = match senses::rank_senses(
+            client,
+            port,
+            judge::decision_model_id(),
+            &ctx.word,
+            word_senses,
+        )
+        .await
+        {
+            Ok(ranked) => ranked,
+            Err(e) => {
+                println!(
+                    "{} sense ranking failed for '{}': {e}",
+                    progress.step(),
+                    ctx.word
+                );
+                selected.push(ctx.clone());
+                continue;
+            }
+        };
+
+        let top = senses::top_senses(&ranked, senses::DEFAULT_DELTA);
+        if top.is_empty() {
+            selected.push(ctx.clone());
+            continue;
+        }
+
+        let listed = top
+            .iter()
+            .map(|r| format!("{}:{:.3}", r.index, r.probability))
+            .collect::<Vec<_>>()
+            .join(", ");
+        println!(
+            "{} '{}' {} senses -> selected [{listed}]",
+            progress.step(),
+            ctx.word,
+            word_senses.len()
+        );
+
+        let definitions: Vec<String> = top
+            .iter()
+            .map(|r| word_senses[r.index].definition.clone())
+            .collect();
+        let synonyms: Vec<String> = top
+            .iter()
+            .flat_map(|r| word_senses[r.index].members.clone())
+            .collect();
+        let lead = &word_senses[top[0].index];
+        selected.push(ClueContext::with_definitions(
+            &ctx.word,
+            &definitions,
+            Some(lead.pos.to_string()),
+            &synonyms,
+        ));
+    }
+    selected
+}
+
 async fn generate_all(
     client: &reqwest::Client,
     port: u16,
@@ -413,6 +540,7 @@ async fn unload_model(client: &reqwest::Client, port: u16, model_id: &str) {
     }
 }
 
+#[allow(dead_code)]
 async fn sample_random_words(
     pool: &sqlx::PgPool,
     exclude: &[&str],

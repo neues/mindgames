@@ -126,5 +126,8 @@ jobs:
           just --list
           just --fmt --check
 
+      - name: Check generated backend config
+        run: just check-config
+
       - name: Check database drop confinement
         run: just db::check-drop-usage

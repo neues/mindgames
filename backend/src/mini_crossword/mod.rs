@@ -6,6 +6,7 @@ pub mod handlers;
 pub mod hints;
 pub mod judge;
 pub mod llm;
+pub mod senses;
 pub mod systemone;
 pub mod text_utilities;
 pub mod types;

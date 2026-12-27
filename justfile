@@ -44,7 +44,7 @@ dev: db-migrate db-seed
     @echo "  Terminal 2: just dev-frontend"
     @echo "=========================================="
 
-dev-backend *args:
+dev-backend *args: gen-config
     cd backend && cargo run {{ args }}
 
 dev-frontend:
@@ -72,3 +72,17 @@ gen-config:
     pub const DECISION_MODEL: &str = "{{ decision_model }}";
     pub const WORDNET_DIR: &str = "{{ wordnet_dir }}";
     EOF
+
+# Fail if backend/src/config.rs is out of sync with just/config.just
+check-config:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    before=$(mktemp)
+    cp backend/src/config.rs "$before"
+    just gen-config
+    if ! diff -q "$before" backend/src/config.rs >/dev/null 2>&1; then
+        rm -f "$before"
+        echo "config.rs is stale; run 'just gen-config' and commit the result" >&2
+        exit 1
+    fi
+    rm -f "$before"

@@ -112,6 +112,7 @@ pub async fn insert_crossword_word(
 }
 
 // used in dev only
+#[cfg(debug_assertions)]
 pub async fn delete_crossword_words(pool: &PgPool, puzzle_id: i32) -> Result<(), sqlx::Error> {
     sqlx::query_file!(
         "queries/mini_crossword/delete_crossword_words.sql",
@@ -244,10 +245,11 @@ pub async fn get_mini_week_incomplete_sessions(
     .await
 }
 
-/// Clue contexts for the given words: definition, part of speech and synset
-/// members from the primary sense row, pruned before storage.
+/// Clue contexts for the given words, one per word from the `position = 1`
+/// sense row. Synonyms are pruned on read. Results are ordered by word, not by
+/// the input slice; words without a `position = 1` row are omitted.
 pub async fn fetch_clue_contexts(
-    pool: &sqlx::PgPool,
+    pool: &PgPool,
     words: &[String],
 ) -> Result<Vec<ClueContext>, sqlx::Error> {
     let rows = sqlx::query_file!("queries/words/fetch_clue_contexts.sql", words)
@@ -269,7 +271,6 @@ pub async fn fetch_clue_contexts(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveDate;
     // #[ignore] // Requires DATABASE_URL
     #[sqlx::test(migrations = "../postgresql/migrations")]
     async fn test_get_words_missing_hints(pool: PgPool) {

@@ -11,11 +11,12 @@ use std::env;
 use std::path::Path;
 use std::time::Duration;
 
-const INTERESTING_WORDS: [&str; 10] = [
-    "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user", "lamb",
-];
+// const INTERESTING_WORDS: [&str; 10] = [
+//     "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user", "lamb",
+// ];
 // const INTERESTING_WORDS: [&str; 5] = ["lamb", "clear", "dope", "optic", "anime"];
-const RANDOM_WORDS: i32 = 40;
+const INTERESTING_WORDS: [&str; 4] = ["swift", "dingy", "wring", "poser"];
+const RANDOM_WORDS: i32 = 0;
 const MIN_POPULARITY: i32 = 45;
 const LLAMA_PORT_DEFAULT: u16 = 8081;
 const OUTPUT_PATH: &str = "/tmp/clue-candidates.csv";
@@ -489,10 +490,11 @@ async fn select_senses(
             .iter()
             .map(|r| word_senses[r.index].definition.clone())
             .collect();
-        let synonyms: Vec<String> = top
-            .iter()
-            .flat_map(|r| word_senses[r.index].members.clone())
-            .collect();
+        let synonyms: Vec<String> = if top.len() == 1 {
+            word_senses[top[0].index].members.clone()
+        } else {
+            Vec::new()
+        };
         let lead = &word_senses[top[0].index];
         selected.push(ClueContext::with_definitions(
             &ctx.word,

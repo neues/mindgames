@@ -53,10 +53,11 @@ async fn select_senses(
                     .iter()
                     .map(|r| word_senses[r.index].definition.clone())
                     .collect();
-                let synonyms: Vec<String> = top
-                    .iter()
-                    .flat_map(|r| word_senses[r.index].members.clone())
-                    .collect();
+                let synonyms: Vec<String> = if top.len() == 1 {
+                    word_senses[top[0].index].members.clone()
+                } else {
+                    Vec::new() // drop synonyms in 2 sense cases for now, maybe give each its own clue context later
+                };
                 let lead = &word_senses[top[0].index];
                 selected.push(ClueContext::with_definitions(
                     &ctx.word,

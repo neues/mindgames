@@ -407,6 +407,7 @@ pub async fn query_llm(
             // "top_k": 20, // keep x highest-probability tokens
             // "min_p": 0.0, // discard tokens below min_p x p_max
             // "presence_penalty": 1.5,
+            "frequency_penalty": 0.5,
             // "grammar": grammar,
         }))
         .send()

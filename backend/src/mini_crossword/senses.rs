@@ -162,11 +162,6 @@ pub async fn rank_senses(
             batch.sort_by(|a, b| scored[b].total_cmp(&scored[a]));
             survivors.extend(batch.iter().take(2).copied());
         }
-        for primary in &primaries {
-            if !survivors.contains(primary) {
-                survivors.push(*primary);
-            }
-        }
         pool = survivors;
     }
 }

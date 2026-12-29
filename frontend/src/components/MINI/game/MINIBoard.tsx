@@ -4,6 +4,7 @@ import type { MiniState, MiniAction } from 'contexts/miniContext';
 import { getGridDimensions, getCellNumbers, cellKey, type WordCells } from './miniCrosswordGrid';
 import { boardContainer, boardSvg, hiddenInput } from './mini-board.css';
 import MINICell from './MINICell';
+import { isTouchDevice } from 'utils/deviceAndSizeUtils';
 
 const CELL_SIZE = 60;
 
@@ -38,10 +39,12 @@ const MINIBoard = ({ words, state, dispatch, activeWord, disabled }: MINIBoardPr
 	}
 
 	useEffect(() => {
-		inputRef.current?.focus();
+		if (!isTouchDevice()) inputRef.current?.focus();
 	}, []);
 
-	const refocusInput = () => inputRef.current?.focus();
+	const refocusInput = () => {
+		if (!isTouchDevice()) inputRef.current?.focus();
+	};
 
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
 		if (disabled) return;

@@ -1,7 +1,7 @@
 import Keyboard, { ENTER_SYMBOL, BACKSPACE_SYMBOL } from 'components/shared/keyboard/Keyboard';
 import { keyboardButton, keyboardBigKey } from 'components/shared/keyboard/keyboard.css';
-import { MINIKeyboard } from './MINIKeyboard.css';
 import type { MiniAction } from 'contexts/miniContext';
+import { MINIKeyboard } from './MINIKeyboard.css';
 
 interface CROSSWORDKeyProps {
 	letter: string;

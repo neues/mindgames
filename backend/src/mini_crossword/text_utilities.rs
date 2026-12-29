@@ -66,13 +66,15 @@ fn omits_synonym_marker(text_lower: &str) -> bool {
     !text_lower.contains("synonym")
 }
 
-/// single char check for Latin script or acceptable punctuation.
+/// single char check for Latin script, Greek letters, or acceptable punctuation.
 fn is_latin_or_punctuation(c: char) -> bool {
     let code = c as u32;
     if c == '_' {
         return false;
     }
     code <= 0x024F                          // ASCII + Latin-1 Supplement + Latin Extended A/B
+        || (0x0391..=0x03A9).contains(&code) // Greek capital letters
+        || (0x03B1..=0x03C9).contains(&code) // Greek small letters
         || (0x2000..=0x206F).contains(&code) // General punctuation (em dash, curly quotes, etc.)
         || (0x00A0..=0x00BF).contains(&code) // Latin-1 punctuation/symbols
 }
@@ -471,8 +473,8 @@ mod failure_instruction_tests {
             ),
             (
                 "bake",
-                "cook food ΩΨ until done".to_string(),
-                Failure::NonLatin(vec!['Ω', 'Ψ']),
+                "cook food ЖЩ until done".to_string(),
+                Failure::NonLatin(vec!['Ж', 'Щ']),
             ),
         ];
 
@@ -514,11 +516,11 @@ mod failure_instruction_tests {
     #[test]
     fn all_failures_are_collected_in_validator_order() {
         assert_eq!(
-            validation_failures("a synonym for baking; Ω", "bake"),
+            validation_failures("a synonym for baking; Ж", "bake"),
             vec![
                 Failure::SynonymListing,
                 Failure::NearSpelling(owned(&["baking"])),
-                Failure::NonLatin(vec!['Ω']),
+                Failure::NonLatin(vec!['Ж']),
             ]
         );
     }

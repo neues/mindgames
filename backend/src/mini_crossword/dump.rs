@@ -11,12 +11,15 @@ use std::env;
 use std::path::Path;
 use std::time::Duration;
 
-const INTERESTING_WORDS: [&str; 10] = [
-    "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user", "lamb",
-];
+// const INTERESTING_WORDS: [&str; 10] = [
+//     "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user", "lamb",
+// ];
+
 // const INTERESTING_WORDS: [&str; 7] = ["lamb", "weigh", "dope", "toed", "anime", "unbar", "nine"];
-// const INTERESTING_WORDS: [&str; 2] = ["toed", "anime"];
-const RANDOM_WORDS: i32 = 90;
+const INTERESTING_WORDS: [&str; 9] = [
+    "solve", "mesh", "lop", "leggy", "gorge", "farm", "hoist", "poser", "cheer",
+];
+const RANDOM_WORDS: i32 = 0;
 const MIN_POPULARITY: i32 = 45;
 const LLAMA_PORT_DEFAULT: u16 = 8081;
 const OUTPUT_PATH: &str = "/tmp/clue-candidates.csv";

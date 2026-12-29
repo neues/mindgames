@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGMLW, useGMLWDispatch } from 'contexts/gmlwContext';
 import { useGameActions } from 'hooks/useGameActions';
+import { isTouchDevice } from 'utils/deviceAndSizeUtils';
 
 interface InputProps {
 	inputRef: React.RefObject<HTMLInputElement | null>;
@@ -29,14 +30,14 @@ const Input = ({ inputRef }: InputProps) => {
 	}, [handleLetterInput, handleBackspace, handleGuessSubmit, handleLetterReplace]);
 
 	useEffect(() => {
-		if (inputRef.current && !game_over) {
+		if (inputRef.current && !game_over && !isTouchDevice()) {
 			inputRef.current.focus();
 		}
 
 		const handleKeyDown = (e: globalThis.KeyboardEvent) => {
 			if (game_over) return;
 
-			if (inputRef.current) {
+			if (inputRef.current && !isTouchDevice()) {
 				inputRef.current.focus();
 			}
 

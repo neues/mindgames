@@ -2,13 +2,13 @@ use mindgames::dictionary::strip_marker;
 
 /// Clue length bounds and the shared-spelling run length.
 const MIN_LEN: usize = 3;
-const MAX_LEN: usize = 100;
+const MAX_LEN: usize = 110;
 const SHARED_RUN: usize = 4;
 /// longer suffixes to strip from clue tokens before the edit-distance check
 const CLUE_SUFFIXES: [&str; 2] = ["ing", "ful"];
 
 /// Text that must not appear in a clue, matched case-insensitively.
-const FORBIDDEN_TEXT: [&str; 1] = ["a word"];
+const FORBIDDEN_TEXT: [&str; 5] = ["a word", "the word", "a noun", "a verb", "an adjective"];
 /// Text banned in clues for specific answers, matched case-insensitively.
 const FORBIDDEN_TEXT_MAP: [(&str, &[&str]); 28] = [
     ("zero", &["0"]),
@@ -61,9 +61,9 @@ fn omits_word(text_lower: &str, word_lower: &str) -> bool {
     !text_lower.contains(word_lower)
 }
 
-/// True when the text has no synonym marker and no semicolon-separated listing.
+/// True when the text doesn't contain "synonym"
 fn omits_synonym_marker(text_lower: &str) -> bool {
-    !text_lower.contains("synonym") && !text_lower.contains(';')
+    !text_lower.contains("synonym")
 }
 
 /// single char check for Latin script or acceptable punctuation.
@@ -160,7 +160,7 @@ impl Failure {
             Self::TooShort => format!(
                 "Write a full clue of at least {MIN_LEN} characters so that it can be guessed easily."
             ),
-            Self::TooLong => "Be concise.".to_string(),
+            Self::TooLong => "Be concise while providing enough context.".to_string(),
             Self::ContainsWord(tokens) => {
                 let mut banned = vec![word.to_string()];
                 banned.extend(tokens.iter().filter(|t| !t.eq_ignore_ascii_case(word)).cloned());
@@ -171,7 +171,7 @@ impl Failure {
                 )
             }
             Self::SynonymListing => {
-                "Write a clue, not a definition with a list of synonyms. Integrate synonyms into clue. Do not use semicolons.".to_string()
+                "Write a clue, not a definition with a list of synonyms. Integrate synonyms into clue.".to_string()
             }
             Self::ForbiddenText(items) => format!(
                 "Only return a clue. \
@@ -179,11 +179,14 @@ impl Failure {
                 items.join(", ")
             ),
             Self::SharedSubstring(tokens) => {
-                format!("Spoiling the answer in the clue is forbidden. Do not use these words: {}.", tokens.join(", "))
+                format!("Form the hint without giving away the answer. \
+				Spoiling the answer in the clue is forbidden. \
+				Craft a hint that does not use these words: {}.", tokens.join(", "))
             }
             Self::NearSpelling(tokens) => format!(
-                "Describe it indirectly. Spoiling the answer in the clue is forbidden. \
-                These words are too close in spelling to {word}. Do not use them: {}.",
+                "Describe it indirectly: its function, its category, \
+                 or a concrete example. Spoiling the answer in the clue is forbidden. \
+                 These words are too close in spelling to {word}. Do not use them: {}.",
                 tokens.join(", ")
             ),
             Self::NonLatin(chars) => format!(
@@ -285,38 +288,39 @@ fn no_near_spelling(text_lower: &str, word_lower: &str) -> bool {
     near_spelling_tokens(text_lower, word_lower).is_empty()
 }
 
-/// First failing check, in the same order as the clue validator.
-pub(crate) fn validation_failure(hint: &str, word: &str) -> Option<Failure> {
+/// All failing checks, in validator order. Empty when clue is valid
+pub(crate) fn validation_failures(hint: &str, word: &str) -> Vec<Failure> {
     let hint_lower = hint.to_lowercase();
     let word_lower = word.to_lowercase();
+    let mut failures = Vec::new();
 
     if !long_enough(hint) {
-        return Some(Failure::TooShort);
+        failures.push(Failure::TooShort);
     }
     if !short_enough(hint) {
-        return Some(Failure::TooLong);
+        failures.push(Failure::TooLong);
     }
     if !omits_word(&hint_lower, &word_lower) {
-        return Some(Failure::ContainsWord(containing_tokens(
+        failures.push(Failure::ContainsWord(containing_tokens(
             &hint_lower,
             &word_lower,
         )));
     }
     if !omits_synonym_marker(&hint_lower) {
-        return Some(Failure::SynonymListing);
+        failures.push(Failure::SynonymListing);
     }
     let forbidden = forbidden_text_present(&hint_lower, &word_lower);
     if !forbidden.is_empty() {
-        return Some(Failure::ForbiddenText(forbidden));
+        failures.push(Failure::ForbiddenText(forbidden));
     }
     if !no_long_shared_substring(&hint_lower, &word_lower) {
-        return Some(Failure::SharedSubstring(shared_substring_tokens(
+        failures.push(Failure::SharedSubstring(shared_substring_tokens(
             &hint_lower,
             &word_lower,
         )));
     }
     if !no_near_spelling(&hint_lower, &word_lower) {
-        return Some(Failure::NearSpelling(near_spelling_tokens(
+        failures.push(Failure::NearSpelling(near_spelling_tokens(
             &hint_lower,
             &word_lower,
         )));
@@ -326,9 +330,10 @@ pub(crate) fn validation_failure(hint: &str, word: &str) -> Option<Failure> {
         .filter(|c| !is_latin_or_punctuation(*c))
         .collect();
     if !foreign.is_empty() {
-        return Some(Failure::NonLatin(foreign));
+        failures.push(Failure::NonLatin(foreign));
     }
-    None
+
+    failures
 }
 
 #[cfg(test)]
@@ -415,12 +420,12 @@ mod failure_instruction_tests {
     #[test]
     fn numeric_banned_text_is_answer_specific() {
         assert_eq!(
-            validation_failure("the number 9", "nine"),
-            Some(Failure::ForbiddenText(vec!["9".to_string()]))
+            validation_failures("the number 9", "nine"),
+            vec![Failure::ForbiddenText(vec!["9".to_string()])]
         );
         assert_eq!(
-            validation_failure("the number that is one more than eight", "nine"),
-            None
+            validation_failures("the number that is one more than eight", "nine"),
+            [] as [Failure; 0]
         );
     }
 
@@ -472,30 +477,49 @@ mod failure_instruction_tests {
         ];
 
         for (word, hint, expected) in cases {
-            let failure = validation_failure(&hint, word)
-                .unwrap_or_else(|| panic!("expected a failure for {word:?} / {hint:?}"));
-            assert_eq!(failure, expected, "{word:?} / {hint:?}");
+            let failures = validation_failures(&hint, word);
+            assert!(
+                failures.contains(&expected),
+                "{word:?} / {hint:?}: expected {expected:?}, got {failures:?}"
+            );
 
-            let items = payload(&failure);
-            let text = failure.instruction(word);
-            if matches!(
-                failure,
-                Failure::ContainsWord(_)
-                    | Failure::SharedSubstring(_)
-                    | Failure::NearSpelling(_)
-                    | Failure::ForbiddenText(_)
-                    | Failure::NonLatin(_)
-            ) {
-                assert!(!items.is_empty(), "empty payload for {failure:?}");
-            }
-            for item in &items {
-                assert!(text.contains(item.as_str()), "{item} missing from {text}");
+            for failure in &failures {
+                let items = payload(failure);
+                let text = failure.instruction(word);
+                if matches!(
+                    failure,
+                    Failure::ContainsWord(_)
+                        | Failure::SharedSubstring(_)
+                        | Failure::NearSpelling(_)
+                        | Failure::ForbiddenText(_)
+                        | Failure::NonLatin(_)
+                ) {
+                    assert!(!items.is_empty(), "empty payload for {failure:?}");
+                }
+                for item in &items {
+                    assert!(text.contains(item.as_str()), "{item} missing from {text}");
+                }
             }
         }
     }
 
     #[test]
     fn clean_clue_has_no_failure() {
-        assert_eq!(validation_failure("heat bread in an oven", "bake"), None);
+        assert_eq!(
+            validation_failures("heat bread in an oven", "bake"),
+            [] as [Failure; 0]
+        );
+    }
+
+    #[test]
+    fn all_failures_are_collected_in_validator_order() {
+        assert_eq!(
+            validation_failures("a synonym for baking; Ω", "bake"),
+            vec![
+                Failure::SynonymListing,
+                Failure::NearSpelling(owned(&["baking"])),
+                Failure::NonLatin(vec!['Ω']),
+            ]
+        );
     }
 }

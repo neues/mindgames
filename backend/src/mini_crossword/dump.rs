@@ -11,12 +11,12 @@ use std::env;
 use std::path::Path;
 use std::time::Duration;
 
-// const INTERESTING_WORDS: [&str; 10] = [
-//     "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user", "lamb",
-// ];
-// const INTERESTING_WORDS: [&str; 5] = ["lamb", "clear", "dope", "optic", "anime"];
-const INTERESTING_WORDS: [&str; 4] = ["swift", "dingy", "wring", "poser"];
-const RANDOM_WORDS: i32 = 0;
+const INTERESTING_WORDS: [&str; 10] = [
+    "poser", "anime", "unbar", "undue", "weigh", "toed", "farm", "rant", "user", "lamb",
+];
+// const INTERESTING_WORDS: [&str; 7] = ["lamb", "weigh", "dope", "toed", "anime", "unbar", "nine"];
+// const INTERESTING_WORDS: [&str; 2] = ["toed", "anime"];
+const RANDOM_WORDS: i32 = 90;
 const MIN_POPULARITY: i32 = 45;
 const LLAMA_PORT_DEFAULT: u16 = 8081;
 const OUTPUT_PATH: &str = "/tmp/clue-candidates.csv";
@@ -32,6 +32,10 @@ fn fmt_score(value: f64) -> String {
     } else {
         String::new()
     }
+}
+
+fn retry_count(raw: &str) -> usize {
+    raw.matches("--- retry after ").count()
 }
 
 /// Rank of one candidate under a metric, 1 being highest. Equal values share a rank.
@@ -215,9 +219,15 @@ fn write_header(writer: &mut csv::Writer<std::fs::File>) -> Result<(), Box<dyn s
         header.push(format!("{name}_rank"));
     }
     header.extend(
-        ["selected", "user_good", "user_notes", "raw_response"]
-            .iter()
-            .map(ToString::to_string),
+        [
+            "selected",
+            "retries",
+            "user_good",
+            "user_notes",
+            "raw_response",
+        ]
+        .iter()
+        .map(ToString::to_string),
     );
     writer.write_record(&header)?;
     Ok(())
@@ -317,6 +327,7 @@ fn write_word_rows(
 
         let index_str = (attempt.prompt_index + 1).to_string();
         let selected_str = selected.to_string();
+        let retries_str = retry_count(&attempt.raw).to_string();
         let mut record: Vec<&str> = vec![
             ctx.word.as_str(),
             definition.as_str(),
@@ -336,6 +347,7 @@ fn write_word_rows(
             record.push(cell.as_str());
         }
         record.push(selected_str.as_str());
+        record.push(retries_str.as_str());
         record.push("");
         record.push("");
         record.push(raw.as_str());

@@ -1,5 +1,5 @@
 use crate::mini_crossword::llm::query_llm;
-use crate::mini_crossword::text_utilities::{prune_synonyms, validation_failure};
+use crate::mini_crossword::text_utilities::{prune_synonyms, validation_failures};
 use regex::Regex;
 use std::sync::OnceLock;
 const RETRY_TEMPERATURES: [f32; 2] = [0.8, 0.9];
@@ -159,34 +159,43 @@ struct CluePrompt {
 fn prompt_clues(ctx: &ClueContext) -> [CluePrompt; 6] {
     let word = &ctx.word;
     let context = ctx.block();
+    let synonym_note = if ctx.synonyms.is_empty() {
+        ""
+    } else {
+        "If necessary, a synonym may be woven into the clue to make it easier to guess, \
+        but never append them as a comma or semicolon separated list.\n"
+    };
     [
         CluePrompt {
             label: "clue-from-sense",
             text: format!(
                 "Generate a crossword clue for the provided word so that the word can be easily guessed. \
-                The definition should should serve only as context to inform the correct meaning.\n\
+                The definition should serve only as context to inform the correct meaning.\n\
                 Reply with ONLY the clue. Do not include the word itself or any word containing it, including inflections and related forms.\n\
+                {synonym_note}\
                 {context}\
                 Clue:"
             ),
             uses_definition: true,
         },
         CluePrompt {
-            label: "clue-simple", // strongest, do not change
+            label: "clue-simple",
             text: format!(
                 "Provide a crossword clue for this word. \
-                Include as much context as possible so that the word is easy to guess.\n\
+                Include context needed to make the word easy to guess.\n\
                 Reply with ONLY the clue, never use the answer word or any word containing it.\n\
+				{synonym_note}\
                 {context}\
                 Clue:"
             ),
             uses_definition: true,
         },
         CluePrompt {
-            label: "descriptive-definition",
+            label: "descriptive-clue",
             text: format!(
-                "Provide a new descriptive definition for this word so that someone could guess the word given the output.\n\
+                "Provide a new descriptive clue for this word so that someone could guess the word given the output.\n\
                 Output must only include the clue, no other text.\n\
+                {synonym_note}\
                 {context}\
                 Clue:"
             ),
@@ -195,8 +204,9 @@ fn prompt_clues(ctx: &ClueContext) -> [CluePrompt; 6] {
         CluePrompt {
             label: "brief-hint",
             text: format!(
-                "Give a short crossword hint for the provided word/definition.\n\
+                "Give a brief crossword hint for the provided word/definition so that the word can be guessed easily.\n\
                 Reply with ONLY the hint, no other text. Do not include the word or any text that contains the word.\n\
+                {synonym_note}\
                 {context}\
                 Hint:"
             ),
@@ -254,28 +264,38 @@ pub async fn collect_candidates(
                 attempt.raw = content;
 
                 let mut corrections: Vec<String> = Vec::new();
-                let mut failure = validation_failure(&clean, word);
+                let mut failures = validation_failures(&clean, word);
+                let mut previous = clean.clone();
 
                 for &temperature in &RETRY_TEMPERATURES {
-                    let Some(f) = failure.as_ref() else { break };
-                    let instruction = f.instruction(word);
-                    if !corrections.contains(&instruction) {
-                        corrections.push(instruction);
+                    if failures.is_empty() {
+                        break;
                     }
-                    let retry_prompt = format!("{}\n\n{}", corrections.join("\n"), prompt.text);
+                    for failure in &failures {
+                        let instruction = failure.instruction(word);
+                        if !corrections.contains(&instruction) {
+                            corrections.push(instruction);
+                        }
+                    }
+                    let retry_prompt = format!(
+                        "{}\n\nPrevious rejected attempt:\n{previous}\n\n{}",
+                        corrections.join("\n"),
+                        prompt.text
+                    );
                     match query_llm(client, port, model_id, &retry_prompt, 40, temperature, word)
                         .await
                     {
                         Ok(retry_content) => {
                             let retry_clean = clean_hint(&retry_content);
                             attempt.raw = format!(
-                                "{}\n--- retry after {f:?} ---\n{retry_content}",
+                                "{}\n--- retry after {failures:?} ---\n{retry_content}",
                                 attempt.raw
                             );
-                            failure = validation_failure(&retry_clean, word);
-                            if failure.is_none() {
-                                clean = retry_clean;
+                            failures = validation_failures(&retry_clean, word);
+                            if failures.is_empty() {
+                                clean.clone_from(&retry_clean);
                             }
+                            previous = retry_clean;
                         }
                         Err(e) => {
                             tracing::warn!(
@@ -341,7 +361,7 @@ fn clean_hint(content: &str) -> String {
 }
 
 pub(crate) fn is_basic_valid(hint: &str, word: &str) -> bool {
-    validation_failure(hint, word).is_none()
+    validation_failures(hint, word).is_empty()
 }
 
 #[cfg(test)]

@@ -22,7 +22,7 @@ WordNet adjective markers such as `prior(a)` are stripped by `dictionary::strip_
 
 ## Validation
 
-`text_utilities::validation_failure` rejects:
+`text_utilities::validation_failures` rejects:
 
 - under 3 or over 100 characters
 - text containing the answer word or tokens containing it
@@ -33,7 +33,7 @@ WordNet adjective markers such as `prior(a)` are stripped by `dictionary::strip_
 - answer-specific banned text (`FORBIDDEN_TEXT_MAP`, `nine` bans `9`;)
 - non-Latin characters, underscores included
 
-`Failure::ForbiddenText` carries the offending text. Retry instructions append this context in an attempt to produce a better hint, but LLM may still fail at generating a hint that does not spoil the answer. This happens frequently with glosses containing lemmas. For example, the definitions for these words contain lemmas that reveal the word and can cause generated hints to reveal the word as well: `toed`, `unbar`, `user`, `weigh`. If retries fail, blind prompts may rescue these.
+`Failure::ForbiddenText` provides the context for the rejection. Retry instructions append this context in an attempt to produce a better hint, but LLM may still fail at generating a hint that does not spoil the answer. This happens frequently with glosses containing lemmas. For example, the definitions for these words contain lemmas that reveal the word and can cause generated hints to reveal the word as well: `toed`, `unbar`, `user`, `weigh`. If retries fail, blind prompts may save these.
 
 ## Selection
 

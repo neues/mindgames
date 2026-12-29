@@ -112,7 +112,6 @@ pub async fn insert_crossword_word(
 }
 
 // used in dev only
-#[cfg(debug_assertions)]
 pub async fn delete_crossword_words(pool: &PgPool, puzzle_id: i32) -> Result<(), sqlx::Error> {
     sqlx::query_file!(
         "queries/mini_crossword/delete_crossword_words.sql",

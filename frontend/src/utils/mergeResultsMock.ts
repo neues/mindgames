@@ -1,4 +1,4 @@
-import type { ResultsResponse, PlayerResult } from 'types/results.types';
+import type { ResultsResponse, PlayerResult } from 'types/gmlwResults.types';
 
 export const mergeResultsMock = (
 	data: ResultsResponse,

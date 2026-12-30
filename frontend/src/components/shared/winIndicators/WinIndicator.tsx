@@ -1,6 +1,7 @@
 import {
 	winIndicatorVariants,
 	WinIndicatorVariant,
+	winIndicator,
 } from 'components/shared/winIndicators/winindicators.css';
 
 interface WinIndicatorProps {
@@ -8,7 +9,7 @@ interface WinIndicatorProps {
 }
 
 const WinIndicator = ({ variant }: WinIndicatorProps) => (
-	<span className={winIndicatorVariants[variant]}>🜲</span>
+	<div className={`${winIndicator} ${winIndicatorVariants[variant]}`}>🜲</div>
 );
 
 export default WinIndicator;

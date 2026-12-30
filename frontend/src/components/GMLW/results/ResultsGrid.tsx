@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { assignInlineVars } from '@vanilla-extract/dynamic';
-import type { PlayerResult } from 'types/results.types';
+import type { PlayerResult } from 'types/gmlwResults.types.ts';
 import WinIndicators from 'components/shared/winIndicators/WinIndicators.tsx';
 import {
 	resultsGrid,

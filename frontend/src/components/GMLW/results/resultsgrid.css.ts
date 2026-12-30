@@ -211,5 +211,5 @@ export const resultsBoxVariants = styleVariants({
 
 export const gmlwWinIndicators = style({
 	position: 'absolute',
-	top: '-20px',
+	top: '-13px',
 });

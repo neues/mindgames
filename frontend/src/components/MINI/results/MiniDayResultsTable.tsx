@@ -16,6 +16,7 @@ const isAnnotated = (
 };
 
 const MiniResultsGrid = ({ results, day }: MiniResultsGridProps) => {
+	const minTime = results.length ? Math.min(...results.map((r) => r.time_taken_seconds)) : Infinity;
 	return (
 		<table className={miniDayTable[day]}>
 			<thead>
@@ -37,14 +38,12 @@ const MiniResultsGrid = ({ results, day }: MiniResultsGridProps) => {
 							className={resultRow}
 						>
 							<td>
-								{annotated && (
-									<WinIndicators
-										isLowest={result.isLowest}
-										isWinning={result.isWinning}
-										wonLastWeek={result.wonLastWeek}
-										theme={'MINI'}
-									/>
-								)}
+								<WinIndicators
+									isLowest={annotated ? result.isLowest : result.time_taken_seconds === minTime}
+									isWinning={annotated ? result.isWinning : false}
+									wonLastWeek={annotated ? result.wonLastWeek : false}
+									theme={'MINI'}
+								/>
 							</td>
 							<td>
 								<OverflowMarquee>{result.display_name}</OverflowMarquee>

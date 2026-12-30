@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createMemoryHistory } from '@tanstack/react-router';
 import { routeTree } from '../routeTree.gen';
-import type { ResultsResponse } from 'types/results.types';
+import type { ResultsResponse } from 'types/gmlwResults.types';
 
 const mockResultsResponse: ResultsResponse = {
 	user_completed: true,

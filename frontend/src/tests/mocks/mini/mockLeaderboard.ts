@@ -46,19 +46,6 @@ export const mockMiniLeaderboard: MiniLeaderboardResponse = {
 	],
 	previous_week: [
 		{
-			display_name: 'Diana',
-			daily_times: [
-				{ date: '', time: 43, status: 'completed' },
-				{ date: '', time: 45, status: 'completed' },
-				{ date: '', time: 41, status: 'completed' },
-				{ date: '', time: 44, status: 'completed' },
-				{ date: '', time: null, status: 'missed' },
-				{ date: '', time: 42, status: 'completed' },
-				{ date: '', time: 46, status: 'completed' },
-			],
-			average_time: 43.5,
-		},
-		{
 			display_name: 'Alice',
 			daily_times: [
 				{ date: '', time: 50, status: 'completed' },
@@ -69,7 +56,20 @@ export const mockMiniLeaderboard: MiniLeaderboardResponse = {
 				{ date: '', time: 49, status: 'completed' },
 				{ date: '', time: 51, status: 'completed' },
 			],
-			average_time: 49.3,
+			average_time: 43.3,
+		},
+		{
+			display_name: 'Diana',
+			daily_times: [
+				{ date: '', time: 43, status: 'completed' },
+				{ date: '', time: 45, status: 'completed' },
+				{ date: '', time: 41, status: 'completed' },
+				{ date: '', time: 44, status: 'completed' },
+				{ date: '', time: null, status: 'missed' },
+				{ date: '', time: 42, status: 'completed' },
+				{ date: '', time: 46, status: 'completed' },
+			],
+			average_time: 49.5,
 		},
 	],
 };

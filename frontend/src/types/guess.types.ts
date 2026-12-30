@@ -1,4 +1,4 @@
-import type { LetterResult } from './results.types';
+import type { LetterResult } from './gmlwResults.types';
 
 export interface LetterEvaluation {
 	letter: string;

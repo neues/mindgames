@@ -1,6 +1,6 @@
 import { apiFetch } from './isomorphicFetch';
 import { fetchResult, type ApiResult } from './apiResult';
-import { LeaderboardResponse, ResultsResponse, StatsResponse } from 'types/results.types';
+import { LeaderboardResponse, ResultsResponse, StatsResponse } from 'types/gmlwResults.types';
 import { API_BASE_URL } from './config';
 import type { GameStateResponse, GuessResponse } from 'types/guess.types';
 

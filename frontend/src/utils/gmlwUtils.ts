@@ -1,5 +1,10 @@
-import { PlayerResult, WeeklyPlayerScore, PreviousWeekPlayerScore } from 'types/results.types';
-
+import {
+	PlayerResult,
+	WeeklyPlayerScore,
+	PreviousWeekPlayerScore,
+	AnnotatedWeeklyPlayerScore,
+	AnnotatedPreviousWeekPlayerScore,
+} from 'types/gmlwResults.types';
 export const getMinAttempts = (results: PlayerResult[]) =>
 	Math.min(...results.filter((r) => r.game_status === 'won').map((r) => r.attempts_used));
 
@@ -26,4 +31,34 @@ export const annotateResults = (
 		isLowest: r.game_status === 'won' && r.attempts_used === min,
 		isWinning: currentAvgMinPlayers.includes(r.display_name),
 		wonLastWeek: lastWeekAvgMinPlayers.includes(r.display_name),
+	}));
+
+export const getMinAttemptsPlayers = (results: PlayerResult[], min: number) =>
+	results
+		.filter((r) => r.game_status === 'won' && r.attempts_used === min)
+		.map((r) => r.display_name);
+
+export const annotateGmlwLeaderboard = (
+	players: WeeklyPlayerScore[],
+	currentAvgMinPlayers: string[],
+	lastWeekAvgMinPlayers: string[],
+	todayMinPlayers: string[],
+	resultsVisible: boolean
+): AnnotatedWeeklyPlayerScore[] =>
+	players.map((player) => ({
+		...player,
+		isLowest: resultsVisible && todayMinPlayers.includes(player.display_name),
+		isWinning: currentAvgMinPlayers.includes(player.display_name),
+		wonLastWeek: lastWeekAvgMinPlayers.includes(player.display_name),
+	}));
+
+export const annotateGmlwPreviousWeek = (
+	players: PreviousWeekPlayerScore[],
+	lastWeekAvgMinPlayers: string[]
+): AnnotatedPreviousWeekPlayerScore[] =>
+	players.map((player) => ({
+		...player,
+		isLowest: false,
+		isWinning: false,
+		wonLastWeek: lastWeekAvgMinPlayers.includes(player.display_name),
 	}));

@@ -9,11 +9,15 @@ export const boardContainer = style({
 });
 
 export const boardSvg = style({
-	width: 'calc(100% - 16px)',
 	margin: '0 auto',
 	height: 'auto',
 	display: 'block',
 	outline: `2px solid ${vars.mini.color.gridBorder}`,
+	'@media': {
+		'(max-width: 768px)': {
+			maxHeight: '430px',
+		},
+	},
 });
 
 export const cellRect = style({

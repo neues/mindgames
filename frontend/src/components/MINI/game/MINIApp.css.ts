@@ -16,4 +16,9 @@ export const boardAndHints = style({
 	height: '100%',
 	display: 'flex',
 	flexDirection: 'column',
+	'@media': {
+		'(max-width: 768px)': {
+			maxHeight: '450px',
+		},
+	},
 });

@@ -8,8 +8,7 @@ import {
 	cellRankFile,
 	cellLetter,
 } from './mini-board.css';
-
-const CELL_SIZE = 60;
+import { CELL_SIZE } from 'utils/miniUtils';
 
 interface MINICellProps {
 	row: number;

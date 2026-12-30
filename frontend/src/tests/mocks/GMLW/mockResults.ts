@@ -3,7 +3,7 @@ import type {
 	ResultsResponse,
 	LeaderboardResponse,
 	StatsResponse,
-} from 'types/results.types';
+} from 'types/gmlwResults.types';
 
 export const mockPlayers: PlayerResult[] = [
 	{

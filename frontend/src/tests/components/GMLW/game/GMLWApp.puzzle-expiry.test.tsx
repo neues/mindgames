@@ -4,7 +4,7 @@ import { render } from 'tests/utils/GMLWRender';
 import { buildInitialGameState } from 'contexts/gmlwContext';
 import GMLWApp from 'components/GMLW/game/GMLWApp';
 import type { GuessResponse, GameStateResponse } from 'types/guess.types';
-import type { StatsResponse } from 'types/results.types';
+import type { StatsResponse } from 'types/gmlwResults.types';
 
 vi.mock('api/gmlw', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('api/gmlw')>();

@@ -1,4 +1,4 @@
-import type { StatsResponse } from 'types/results.types';
+import type { StatsResponse } from 'types/gmlwResults.types';
 import {
 	statsBar,
 	distributionBar,

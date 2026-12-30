@@ -1,4 +1,4 @@
-import type { LeaderboardResponse } from 'types/results.types';
+import type { LeaderboardResponse } from 'types/gmlwResults.types';
 
 export const mockLeaderboard: LeaderboardResponse = {
 	week_start: new Date(Date.now() - 6 * 86400000).toISOString().split('T')[0],

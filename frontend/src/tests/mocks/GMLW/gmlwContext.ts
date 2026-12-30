@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { GameState } from 'contexts/gmlwContext';
-import { StatsResponse } from 'types/results.types';
+import { StatsResponse } from 'types/gmlwResults.types';
 
 export const defaultGameState: GameState = {
 	status: 'in_progress',

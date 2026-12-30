@@ -43,11 +43,22 @@ export interface WeeklyPlayerScore {
 	qualified: boolean;
 }
 
+export interface AnnotatedWeeklyPlayerScore extends WeeklyPlayerScore {
+	isLowest: boolean;
+	isWinning: boolean;
+	wonLastWeek: boolean;
+}
 export interface PreviousWeekPlayerScore {
 	display_name: string;
 	total_guesses: number;
 	avg: number;
 	qualified: boolean;
+}
+
+export interface AnnotatedPreviousWeekPlayerScore extends PreviousWeekPlayerScore {
+	isLowest: boolean;
+	isWinning: boolean;
+	wonLastWeek: boolean;
 }
 
 export interface LeaderboardResponse {

@@ -132,16 +132,16 @@ const frozenCellBase = style({
 
 export const frozenIndicator = style([
 	frozenCellBase,
-	{ left: 0, width: '16px', minWidth: '16px', maxWidth: '16px' },
+	{ left: 0, width: '24px', minWidth: '24px', maxWidth: '24px' },
 ]);
 export const frozenName = style([
 	frozenCellBase,
-	{ left: '16px', width: '70px', minWidth: '70px', maxWidth: '130px' },
+	{ left: '24px', width: '70px', minWidth: '70px', maxWidth: '130px' },
 ]);
-export const frozenAvg = style([frozenCellBase, { left: '86px', width: '32px', minWidth: '32px' }]);
+export const frozenAvg = style([frozenCellBase, { left: '94px', width: '36px', minWidth: '36px' }]);
 export const frozenTotal = style([
 	frozenCellBase,
-	{ left: '118px', width: '30px', minWidth: '30px' },
+	{ left: '130px', width: '32px', minWidth: '32px' },
 ]);
 
 export const frozenColGroupEdge = style({

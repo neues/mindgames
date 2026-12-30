@@ -1,5 +1,5 @@
 import { createContext, Dispatch, useContext } from 'react';
-import { StatsResponse } from 'types/results.types';
+import { StatsResponse } from 'types/gmlwResults.types';
 
 export interface EvaluatedGuess {
 	value: string;

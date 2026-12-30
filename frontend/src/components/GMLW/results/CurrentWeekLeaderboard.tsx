@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { getRouteApi } from '@tanstack/react-router';
 import { useLocale } from 'hooks/useLocale';
-import WinIndicator from 'components/shared/winIndicators/WinIndicator';
-import { DailyScore } from 'types/results.types';
+import WinIndicators from 'components/shared/winIndicators/WinIndicators';
+import { DailyScore } from 'types/gmlwResults.types.ts';
 import LeaderboardTable from 'components/shared/leaderboard/LeaderboardTable';
 import { leaderboardTableMessage } from './leaderboardtable.css.ts';
 import {
@@ -21,18 +21,15 @@ interface CurrentWeekLeaderboardProps {
 }
 
 const CurrentWeekLeaderboard = ({ title }: CurrentWeekLeaderboardProps) => {
-	const { leaderboard, currentAvgMinPlayers } = routeApi.useLoaderData({
-		select: (d) => ({
-			leaderboard: d.leaderboard,
-			currentAvgMinPlayers: d.currentAvgMinPlayers,
-		}),
+	const { currentWeekLeaderboard } = routeApi.useLoaderData({
+		select: (d) => ({ currentWeekLeaderboard: d.currentWeekLeaderboard }),
 	});
 	const locale = useLocale();
 
-	if (!leaderboard) return null;
+	if (!currentWeekLeaderboard) return null;
 
 	const allDates = Array.from(
-		new Set(leaderboard.current_week.flatMap((p) => p.daily_scores.map((d) => d.date)))
+		new Set(currentWeekLeaderboard.flatMap((p) => p.daily_scores.map((d) => d.date)))
 	).sort();
 
 	const getScoreEntryDisplayValue = (scoreEntry: DailyScore | undefined) => {
@@ -59,11 +56,16 @@ const CurrentWeekLeaderboard = ({ title }: CurrentWeekLeaderboardProps) => {
 			winningRowClassName={winningRow}
 			rowClassName={leaderboardRow}
 			winIndicatorColumnClassName={winIndicatorColumn}
-			players={leaderboard.current_week}
-			isWinning={(player) => currentAvgMinPlayers.includes(player.display_name)}
-			renderWinIndicator={(player) =>
-				currentAvgMinPlayers.includes(player.display_name) && <WinIndicator variant='GMLWwinning' />
-			}
+			players={currentWeekLeaderboard}
+			isWinning={(player) => player.isWinning}
+			renderWinIndicator={(player) => (
+				<WinIndicators
+					isLowest={player.isLowest}
+					isWinning={player.isWinning}
+					wonLastWeek={player.wonLastWeek}
+					theme='GMLW'
+				/>
+			)}
 			renderAvg={(player) =>
 				player.current_avg === null
 					? statusSpan('hidden')

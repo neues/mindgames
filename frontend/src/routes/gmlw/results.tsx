@@ -5,9 +5,12 @@ import { gmlwResultsPage } from '../../components/GMLW/results/results.css';
 import { getResults, getLeaderboard, getStats } from 'api/gmlw';
 import {
 	getMinAttempts,
+	getMinAttemptsPlayers,
 	getCurrentMinAvgPlayers,
 	getLastWeekMinAvgPlayers,
 	annotateResults,
+	annotateGmlwLeaderboard,
+	annotateGmlwPreviousWeek,
 } from 'utils/gmlwUtils';
 
 export const Route = createFileRoute('/gmlw/results')({
@@ -27,6 +30,21 @@ export const Route = createFileRoute('/gmlw/results')({
 			: [];
 		const lastWeekAvgMinPlayers = leaderboard
 			? getLastWeekMinAvgPlayers(leaderboard.previous_week)
+			: [];
+
+		const resultsVisible = results?.user_completed ?? false;
+		const todayMinPlayers = results ? getMinAttemptsPlayers(results.today.results, todayMin) : [];
+		const currentWeekLeaderboard = leaderboard
+			? annotateGmlwLeaderboard(
+					leaderboard.current_week,
+					currentAvgMinPlayers,
+					lastWeekAvgMinPlayers,
+					todayMinPlayers,
+					resultsVisible
+				)
+			: [];
+		const previousWeekLeaderboard = leaderboard
+			? annotateGmlwPreviousWeek(leaderboard.previous_week, lastWeekAvgMinPlayers)
 			: [];
 
 		return {
@@ -51,6 +69,8 @@ export const Route = createFileRoute('/gmlw/results')({
 				: [],
 			currentAvgMinPlayers,
 			lastWeekAvgMinPlayers,
+			currentWeekLeaderboard,
+			previousWeekLeaderboard,
 		};
 	},
 	component: RouteComponent,

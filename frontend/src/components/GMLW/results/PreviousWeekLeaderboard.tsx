@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { getRouteApi } from '@tanstack/react-router';
-import WinIndicator from 'components/shared/winIndicators/WinIndicator';
+import WinIndicators from 'components/shared/winIndicators/WinIndicators';
 import LeaderboardTable from 'components/shared/leaderboard/LeaderboardTable';
 import {
 	leaderboardRow,
@@ -15,14 +15,11 @@ interface PreviousWeekLeaderboardProps {
 }
 
 const PreviousWeekLeaderboard = ({ title }: PreviousWeekLeaderboardProps) => {
-	const { leaderboard, lastWeekAvgMinPlayers } = routeApi.useLoaderData({
-		select: (d) => ({
-			leaderboard: d.leaderboard,
-			lastWeekAvgMinPlayers: d.lastWeekAvgMinPlayers,
-		}),
+	const { previousWeekLeaderboard } = routeApi.useLoaderData({
+		select: (d) => ({ previousWeekLeaderboard: d.previousWeekLeaderboard }),
 	});
 
-	if (!leaderboard || leaderboard.previous_week.length === 0) return null;
+	if (previousWeekLeaderboard.length === 0) return null;
 
 	return (
 		<LeaderboardTable
@@ -31,13 +28,16 @@ const PreviousWeekLeaderboard = ({ title }: PreviousWeekLeaderboardProps) => {
 			winningRowClassName={wonLastWeekRow}
 			rowClassName={leaderboardRow}
 			winIndicatorColumnClassName={winIndicatorColumn}
-			players={leaderboard.previous_week}
-			isWinning={(player) => lastWeekAvgMinPlayers.includes(player.display_name)}
-			renderWinIndicator={(player) =>
-				lastWeekAvgMinPlayers.includes(player.display_name) && (
-					<WinIndicator variant='GMLWwonLastWeek' />
-				)
-			}
+			players={previousWeekLeaderboard}
+			isWinning={(player) => player.wonLastWeek}
+			renderWinIndicator={(player) => (
+				<WinIndicators
+					isLowest={player.isLowest}
+					isWinning={player.isWinning}
+					wonLastWeek={player.wonLastWeek}
+					theme='GMLW'
+				/>
+			)}
 			renderAvg={(player) => (player.qualified ? player.avg : `${player.avg}*`)}
 			renderTotal={(player) =>
 				player.qualified ? player.total_guesses : `${player.total_guesses}*`

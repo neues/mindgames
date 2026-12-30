@@ -2,7 +2,15 @@ import { style, styleVariants } from '@vanilla-extract/css';
 import { vars } from 'styles/tokens.css';
 
 export const winIndicators = style({
-	fontSize: '0.9rem',
+	fontSize: '0.7rem',
+	display: 'flex',
+	flexWrap: 'wrap',
+	justifyContent: 'center',
+});
+
+export const winIndicator = style({
+	height: '0.5rem',
+	lineHeight: '0.5rem',
 });
 
 export type WinIndicatorVariant =

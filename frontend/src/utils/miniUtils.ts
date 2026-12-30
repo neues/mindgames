@@ -6,6 +6,8 @@ import type {
 	AnnotatedMiniWeeklyPlayerTime,
 } from 'types/miniResults.types';
 
+export const CELL_SIZE = 60;
+
 export const getMinTime = (results: MiniPlayerResult[]): number => {
 	if (results.length === 0) return Infinity;
 	return Math.min(...results.map((r) => r.time_taken_seconds));

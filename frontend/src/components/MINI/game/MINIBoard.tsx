@@ -5,8 +5,7 @@ import { getGridDimensions, getCellNumbers, cellKey, type WordCells } from './mi
 import { boardContainer, boardSvg, hiddenInput } from './mini-board.css';
 import MINICell from './MINICell';
 import { isTouchDevice } from 'utils/deviceAndSizeUtils';
-
-const CELL_SIZE = 60;
+import { CELL_SIZE } from 'utils/miniUtils';
 
 interface MINIBoardProps {
 	words: CrosswordWord[];

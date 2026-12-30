@@ -15,7 +15,7 @@ export const boardSvg = style({
 	outline: `2px solid ${vars.mini.color.gridBorder}`,
 	'@media': {
 		'(max-width: 768px)': {
-			maxHeight: '430px',
+			maxHeight: '380px',
 		},
 	},
 });
